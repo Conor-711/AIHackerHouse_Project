@@ -1,0 +1,7 @@
+Replace this placeholder with a real screen recording named `agent-manage-demo.mp4`.
+
+Suggested recording flow:
+1. Open the Agent page.
+2. Type a knowledge-management prompt into the chat box, such as: “整理我最近关于产品灵感的截屏分析，并按主题分类”.
+3. Show the Agent retrieving screenshot-analysis history.
+4. Show the Agent summarizing, classifying, and turning captured context into usable knowledge.

@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Duonix | Ship it Sunday Demo</title>
+  <style>
+    :root {
+      --ink: #111111;
+      --paper: #f7f4ea;
+      --paper-2: #fffef7;
+      --acid: #e8ff3d;
+      --blue: #214cff;
+      --orange: #ff6a2a;
+      --muted: rgba(17, 17, 17, .64);
+      --line: #111111;
+      --shadow: 6px 6px 0 #111111;
+      --soft-shadow: 0 18px 44px rgba(17, 17, 17, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      opacity: .08;
+      mix-blend-mode: multiply;
+      background-image: repeating-radial-gradient(circle at 20% 30%, #111 0 1px, transparent 1px 5px);
+      z-index: 40;
+    }
+
+    .shell {
+      width: min(1220px, calc(100% - clamp(24px, 5vw, 56px)));
+      margin: 0 auto;
+      padding: clamp(18px, 3vw, 28px) 0 clamp(52px, 8vw, 80px);
+    }
+
+    .top-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      font-weight: 900;
+      letter-spacing: -.04em;
+    }
+
+    .stamp {
+      border: 3px solid var(--ink);
+      background: var(--paper-2);
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 10px 14px;
+    }
+
+    .nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .nav a {
+      text-decoration: none;
+      border: 2px solid var(--ink);
+      background: var(--acid);
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .nav a:hover {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+      gap: 24px;
+      min-height: auto;
+      align-items: stretch;
+      margin-bottom: 44px;
+    }
+
+    .hero-card,
+    .panel {
+      border: 3px solid var(--ink);
+      background: var(--paper-2);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      padding: 30px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 38% 28%, transparent 0 6px, rgba(17,17,17,.035) 7px 8px, transparent 9px 14px),
+        var(--paper-2);
+      background-size: 14px 14px, auto;
+    }
+
+    .hero-card::after { display: none; }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .logo-row img {
+      width: 110px;
+      height: 110px;
+      border: 3px solid var(--ink);
+      background: var(--acid);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .logo-caption {
+      display: grid;
+      gap: 6px;
+    }
+
+    .logo-caption span:first-child {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+
+    .logo-caption span:last-child {
+      width: fit-content;
+      max-width: 100%;
+      background: var(--ink);
+      color: var(--acid);
+      padding: 8px 10px;
+      font-weight: 900;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(52px, 11vw, 150px);
+      line-height: .92;
+      letter-spacing: -.08em;
+      font-weight: 1000;
+      overflow-wrap: anywhere;
+    }
+
+    h1 span {
+      display: inline;
+    }
+
+    .tagline {
+      margin: 30px 0 0;
+      font-size: clamp(28px, 4vw, 54px);
+      line-height: 1.18;
+      letter-spacing: -.05em;
+      font-weight: 1000;
+    }
+
+    .pain-card {
+      padding: 28px;
+      background: var(--paper-2);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pain-card::before { display: none; }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      max-width: 100%;
+      background: var(--ink);
+      color: var(--acid);
+      padding: 9px 12px;
+      font-weight: 1000;
+      font-size: 13px;
+      letter-spacing: -.02em;
+      margin-bottom: 18px;
+    }
+
+    .pain-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .pain-item {
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 16px;
+    }
+
+    .pain-item strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 20px;
+      letter-spacing: -.06em;
+    }
+
+    .pain-item p,
+    .pain-item li,
+    .feature-copy p,
+    .info-card p,
+    .status-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.72;
+    }
+
+    .pain-item ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .section {
+      margin: 54px 0;
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(34px, 5vw, 68px);
+      line-height: 1;
+      letter-spacing: -.06em;
+      font-weight: 1000;
+    }
+
+    .section-head p {
+      margin: 0;
+      max-width: 520px;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    .feature {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+      align-items: stretch;
+    }
+
+    .video-card {
+      border: 4px solid var(--ink);
+      background: #111;
+      box-shadow: var(--shadow);
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    video,
+    .media-image {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: block;
+      object-fit: contain;
+      background: #111;
+    }
+
+    .video-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 26px;
+      text-align: center;
+      color: var(--acid);
+      background: #111;
+    }
+
+    .video-fallback strong {
+      display: block;
+      font-size: clamp(24px, 3vw, 40px);
+      letter-spacing: -.04em;
+      line-height: 1.05;
+      margin-bottom: 14px;
+    }
+
+    .video-fallback span {
+      display: block;
+      color: rgba(232,255,61,.72);
+      line-height: 1.7;
+      max-width: 560px;
+    }
+
+    .feature-copy {
+      padding: 24px;
+      position: relative;
+    }
+
+    .feature-copy h3 {
+      margin: 0 0 16px;
+      font-size: clamp(28px, 3.6vw, 46px);
+      line-height: 1.08;
+      letter-spacing: -.06em;
+      font-weight: 1000;
+    }
+
+    .flow-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .flow-step {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 12px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+    }
+
+    .flow-step b {
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: var(--acid);
+      width: 34px;
+      height: 34px;
+    }
+
+    .flow-step span {
+      line-height: 1.58;
+      color: rgba(17,17,17,.78);
+    }
+
+    .info-grid,
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .info-card,
+    .status-card {
+      padding: 22px;
+      min-height: 250px;
+      position: relative;
+    }
+
+    .info-card:nth-child(1) { background: var(--acid); }
+    .info-card:nth-child(2) { background: var(--paper-2); }
+    .info-card:nth-child(3) { background: #dfe6ff; }
+
+    .info-card h3,
+    .status-card h3 {
+      margin: 0 0 14px;
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: -.07em;
+      font-weight: 1000;
+    }
+
+    .status-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .status-card {
+      background: var(--paper-2);
+    }
+
+    .status-card.ready { border-color: var(--ink); }
+    .status-card.partial { background: #fff3c7; }
+
+    .badge {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 7px 9px;
+      background: var(--ink);
+      color: var(--acid);
+      font-size: 12px;
+      font-weight: 1000;
+    }
+
+    .status-card ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .loop-map {
+      display: grid;
+      gap: 16px;
+    }
+
+    .loop-track {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1.3fr) 32px minmax(0, 1.7fr) 32px minmax(0, 1.7fr);
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .loop-node {
+      padding: 20px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .loop-node.source { background: var(--acid); }
+    .loop-node.context { background: var(--paper-2); }
+    .loop-node.local { background: #dfe6ff; }
+    .loop-node.external { background: #fff3c7; }
+
+    .loop-node h3 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1;
+      letter-spacing: -.06em;
+      font-weight: 1000;
+    }
+
+    .loop-node p {
+      margin: 0;
+      color: rgba(17,17,17,.78);
+      line-height: 1.65;
+    }
+
+    .loop-node ul {
+      margin: 16px 0 0;
+      padding-left: 18px;
+      color: rgba(17,17,17,.78);
+      line-height: 1.65;
+    }
+
+    .loop-arrow {
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      font-weight: 1000;
+    }
+
+    .loop-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .route-card {
+      border: 2px solid var(--ink);
+      background: rgba(255,255,255,.5);
+      padding: 14px;
+    }
+
+    .route-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 18px;
+      font-weight: 1000;
+    }
+
+    .closing {
+      display: grid;
+      grid-template-columns: 1fr .72fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .summary-section .hero-card { width: 100%; }
+
+    .closing h2,
+    .summary-section h2 {
+      margin: 0;
+      font-size: clamp(40px, 6vw, 82px);
+      line-height: .95;
+      letter-spacing: -.06em;
+      font-weight: 1000;
+    }
+
+    .closing p,
+    .summary-section p {
+      margin: 24px 0 0;
+      color: var(--muted);
+      line-height: 1.78;
+      font-size: 18px;
+      max-width: 760px;
+    }
+
+    .metric-wall {
+      display: grid;
+      gap: 12px;
+    }
+
+    .metric {
+      border: 3px solid var(--ink);
+      background: var(--acid);
+      padding: 18px;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 44px;
+      line-height: 1;
+      letter-spacing: -.08em;
+    }
+
+    .metric span {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 4px solid var(--ink);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--muted);
+      line-height: 1.6;
+      font-weight: 800;
+    }
+
+    @media (max-width: 1080px) {
+      .hero,
+      .feature,
+      .closing,
+      .info-grid,
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-head { grid-template-columns: 1fr; }
+      .nav { justify-content: flex-start; }
+      .loop-track {
+        grid-template-columns: 1fr;
+      }
+      .loop-arrow {
+        min-height: 28px;
+        transform: rotate(90deg);
+      }
+      .loop-split {
+        grid-template-columns: 1fr;
+      }
+      footer { flex-direction: column; }
+    }
+
+    @media (max-width: 640px) {
+      .shell { width: min(100% - 24px, 1440px); }
+      .top-strip { align-items: flex-start; flex-direction: column; }
+      .hero-card, .panel, .pain-card, .feature-copy, .info-card, .status-card { padding: 18px; }
+      .logo-row { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <main class="shell">
+    <header class="top-strip">
+      <div class="stamp">Ship it Sunday #009 · Make something agents want</div>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#intro">项目</a>
+        <a href="#features">功能录屏</a>
+        <a href="#details">项目信息</a>
+      </nav>
+    </header>
+
+    <section id="intro" class="hero" aria-labelledby="hero-title">
+      <div class="hero-card">
+        <div class="logo-row">
+          <img src="./duonix-logo.svg" alt="Duonix Logo" />
+          <div class="logo-caption">
+            <span>本地优先 · 桌宠激励 · Agent 上下文分发</span>
+            <span>DUONIX / DEMO BUILD</span>
+          </div>
+        </div>
+        <h1 id="hero-title"><span>Duonix</span></h1>
+        <p class="tagline">专注于Agent的上下文收集、管理与分发的Mac应用</p>
+      </div>
+
+      <aside class="pain-card panel" aria-label="解决的痛点">
+        <div>
+          <span class="section-kicker">01 / 解决的痛点</span>
+          <div class="pain-list">
+            <div class="pain-item">
+              <strong>上下文分隔</strong>
+              <p>想让 Agent 分析收藏内容时，才发现它们散落在浏览器收藏夹、Twitter 书签和本地截屏里，无法形成统一的上下文池。</p>
+            </div>
+            <div class="pain-item">
+              <strong>知识管理失效</strong>
+              <p>收藏和截图越来越多，却很少回顾，也难以分类整理。真正需要某个灵感或案例时，只记得“大概见过”，却找不到来源。</p>
+            </div>
+            <div class="pain-item">
+              <strong>Agent 缺少高质量注意力</strong>
+              <p>Agent 不只需要聊天框，还需要知道你此刻在看什么、为什么收藏、哪些内容值得保留，才能理解真正的用户意图。</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section closing" aria-label="结尾总结">
+      <div class="panel hero-card">
+        <span class="section-kicker">ONE SENTENCE</span>
+        <h2>Duonix 帮你持续收集、管理和分发高质量 Context。</h2>
+        <p>它用拍一拍降低截屏记录成本，用桌宠成长和好友互动鼓励持续输入，再把收藏、截图、备注和 URL 整理成 Agent 可调用的上下文，并分发到 NotebookLM、Obsidian 等知识工具里继续使用。</p>
+      </div>
+      <aside class="metric-wall">
+        <div class="metric"><strong>拍一拍</strong><span>用最低成本捕捉当下屏幕与意图。</span></div>
+        <div class="metric"><strong>理一理</strong><span>用 Agent 聊天框管理截屏分析形成的知识。</span></div>
+        <div class="metric"><strong>发一发</strong><span>把知识原子送到 NotebookLM、Obsidian 和未来更多 Agent 工具。</span></div>
+        <div class="metric"><strong>养一养</strong><span>用桌宠成长和排行榜把输入 Context 变成习惯。</span></div>
+        <div class="metric"><strong>聚一聚</strong><span>和好友之间互换相关的优质上下文信息，让宠物带回有价值的知识礼物。</span></div>
+      </aside>
+    </section>
+
+    <section id="features" class="section" aria-labelledby="feature-title">
+      <div class="section-head">
+        <h2 id="feature-title">核心功能<br>媒体展示</h2>
+      </div>
+
+      <article class="feature">
+        <div class="video-card">
+          <video controls preload="metadata" poster="" aria-label="首页截屏流程录屏">
+            <source src="./assets/videos/home-capture-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="video-fallback">
+            <div>
+              <strong>首页流程录屏占位</strong>
+              <span>替换文件：assets/videos/home-capture-demo.mp4<br>拍一拍 → 宠物反馈 → 备注 → 分析 → 保存历史 → 点击详情与 URL。</span>
+            </div>
+          </div>
+        </div>
+        <div class="feature-copy panel">
+          <span class="section-kicker">拍一拍</span>
+          <h3>把桌面注意力变成 Agent 可用的上下文原子</h3>
+          <p>用户通过“拍一拍”触发截屏，桌宠即时反馈，并在鼠标附近弹出备注框。Qwen3.6 VLM 将截图与备注转成标题、摘要、标签、行动项和可访问 URL，最后保存到本地历史。</p>
+          <div class="flow-list">
+            <div class="flow-step"><b>1</b><span>拍一拍或调试热键触发屏幕捕捉。</span></div>
+            <div class="flow-step"><b>2</b><span>桌宠反馈状态，备注框收集用户当下意图。</span></div>
+            <div class="flow-step"><b>3</b><span>分析完成后，宠物拖出文本窗口提示关联知识。</span></div>
+            <div class="flow-step"><b>4</b><span>首页生成历史卡片，点击查看结构化详情与来源 URL。</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="video-card">
+          <video controls preload="metadata" aria-label="Agent 知识管理流程录屏">
+            <source src="./assets/videos/agent-manage-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="video-fallback">
+            <div>
+              <strong>理一理流程录屏占位</strong>
+              <span>替换文件：assets/videos/agent-manage-demo.mp4<br>聊天框提问 → 检索截屏分析 → 总结/分类/整理 → 形成可用知识。</span>
+            </div>
+          </div>
+        </div>
+        <div class="feature-copy panel">
+          <span class="section-kicker">理一理</span>
+          <h3>用 Agent 聊天框管理截屏分析知识</h3>
+          <p>Agent 页面可以读取本地截屏分析历史。用户在聊天框提出整理需求后，Agent 会检索相关 Context，并把分散的截图摘要、标签、行动项和来源 URL 重新组织成可用知识。</p>
+          <div class="flow-list">
+            <div class="flow-step"><b>1</b><span>在 Agent 聊天框输入知识管理任务。</span></div>
+            <div class="flow-step"><b>2</b><span>Agent 检索本地截屏分析历史和相关上下文。</span></div>
+            <div class="flow-step"><b>3</b><span>把内容总结、分类、去重，并提炼成行动项或主题笔记。</span></div>
+            <div class="flow-step"><b>4</b><span>用户直接在对话里继续追问、改写或扩展。</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="video-card">
+          <video controls preload="metadata" aria-label="导出与分发流程录屏">
+            <source src="./assets/videos/agent-export-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="video-fallback">
+            <div>
+              <strong>发一发流程录屏占位</strong>
+              <span>替换文件：assets/videos/agent-export-demo.mp4<br>选择导出主题 → NotebookLM source pack → Obsidian 知识图谱。</span>
+            </div>
+          </div>
+        </div>
+        <div class="feature-copy panel">
+          <span class="section-kicker">发一发</span>
+          <h3>把整理后的上下文分发到外部知识工具</h3>
+          <p>导出模块按主题语义筛选历史分析，并输出 NotebookLM source pack 或 Obsidian Vault，让本地 Context 能进入更多知识管理和 Agent 工作流。</p>
+          <div class="flow-list">
+            <div class="flow-step"><b>1</b><span>输入导出主题，例如“本周产品灵感”。</span></div>
+            <div class="flow-step"><b>2</b><span>预览语义匹配的历史截图分析。</span></div>
+            <div class="flow-step"><b>3</b><span>生成 NotebookLM source pack 或 Obsidian Vault。</span></div>
+            <div class="flow-step"><b>4</b><span>把知识原子分发到外部平台继续使用。</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="video-card">
+          <img class="media-image" src="./assets/images/pet-ranking-demo.png" alt="宠物成长与好友排行榜截屏" />
+          <div class="video-fallback">
+            <div>
+              <strong>Pet 截屏占位</strong>
+              <span>替换文件：assets/images/pet-ranking-demo.png<br>宠物形象、等级经验、EXP 增长与好友排行榜。</span>
+            </div>
+          </div>
+        </div>
+        <div class="feature-copy panel">
+          <span class="section-kicker">养一养</span>
+          <h3>用游戏化机制降低 Context 输入成本</h3>
+          <p>每次成功截屏分析都会给宠物增加经验。用户能看到宠物等级、经验条和好友排行榜，让“持续提供优质上下文”从负担变成轻量习惯。</p>
+          <div class="flow-list">
+            <div class="flow-step"><b>1</b><span>桌宠常驻桌面，跟随捕捉、分析、成功和失败状态变化。</span></div>
+            <div class="flow-step"><b>2</b><span>每次分析成功获得 25 EXP。</span></div>
+            <div class="flow-step"><b>3</b><span>经验条满后升级，并刷新好友排行榜中的自己。</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="video-card">
+          <video controls preload="metadata" aria-label="Friends Party 流程录屏">
+            <source src="./assets/videos/friend-party-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="video-fallback">
+            <div>
+              <strong>Friends / Party 录屏占位</strong>
+              <span>替换文件：assets/videos/friend-party-demo.mp4<br>添加好友 → Party Lawn → Simulate 8 AM → 宠物带回知识礼物。</span>
+            </div>
+          </div>
+        </div>
+        <div class="feature-copy panel">
+          <span class="section-kicker">聚一聚</span>
+          <h3>让宠物把合适的知识从朋友那里带回来</h3>
+          <p>Friends 页面提供 UUID 添加好友、Party Lawn 和早八模拟。Agent 从你和好友的知识原子池里挑选可能有用的内容，以“宠物礼物”的方式带回。</p>
+          <div class="flow-list">
+            <div class="flow-step"><b>1</b><span>输入好友 UUID，形成轻量关系。</span></div>
+            <div class="flow-step"><b>2</b><span>Party Lawn 展示自己与好友宠物。</span></div>
+            <div class="flow-step"><b>3</b><span>模拟每日 08:00 Agent 运行，生成知识礼物。</span></div>
+            <div class="flow-step"><b>4</b><span>用户可以保存感兴趣的礼物，形成新的上下文入口。</span></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section loop-map" aria-labelledby="loop-title">
+      <div class="section-head">
+        <h2 id="loop-title">产品闭环<br>流程逻辑</h2>
+        <p>Duonix 的核心不是单点工具，而是通过低成本交互和社交游戏化，让用户持续传递高质量 Context，再把 Context 留在本地循环或分发到外部平台。</p>
+      </div>
+      <div class="loop-track" aria-label="从左至右的产品闭环流程图">
+        <div class="loop-node panel source">
+          <div>
+            <span class="section-kicker">输入激励</span>
+            <h3>交互 + 社交游戏化</h3>
+            <p>通过拍一拍、桌宠成长、排行榜和 Friends Party，激励用户主动传递优质上下文与注意力。</p>
+          </div>
+        </div>
+        <div class="loop-arrow" aria-hidden="true">→</div>
+        <div class="loop-node panel context">
+          <div>
+            <span class="section-kicker">Context Pool</span>
+            <h3>优质上下文资产</h3>
+            <p>截屏、备注、URL、标签、摘要、行动项和用户偏好被整理成 Agent 可使用的 Context 原子。</p>
+          </div>
+        </div>
+        <div class="loop-arrow" aria-hidden="true">→</div>
+        <div class="loop-node panel local">
+          <div>
+            <span class="section-kicker">本地路径</span>
+            <h3>管理 + 熟人筛选</h3>
+            <div class="loop-split">
+              <div class="route-card">
+                <strong>本地 Agent</strong>
+                <p>在本地进行管理、检索、总结、分类和任务拆解。</p>
+              </div>
+              <div class="route-card">
+                <strong>好友关系</strong>
+                <p>通过熟人社交关系筛选互换感兴趣的信息，类似“n 位好友点赞过、阅读过”。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="loop-arrow" aria-hidden="true">→</div>
+        <div class="loop-node panel external">
+          <div>
+            <span class="section-kicker">外部分发</span>
+            <h3>更多交互场景</h3>
+            <ul>
+              <li>NotebookLM：思维导图、闪卡、Slide、音频概览等。</li>
+              <li>Obsidian：双向链接、知识图谱、长期个人知识库。</li>
+              <li>更多平台：把 Context 分发给未来更多 Agent 工具。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="details" class="section" aria-labelledby="detail-title">
+      <div class="section-head">
+        <h2 id="detail-title">项目具体信息</h2>
+      </div>
+      <div class="info-grid">
+        <div class="info-card panel">
+          <h3>Make something agents want</h3>
+          <p>“Make something agents want” 的核心不是再做一个聊天框，而是给 Agent 持续、优质、可信的用户 Context。Duonix 把用户注意力现场变成 Agent 能长期使用的上下文资产。</p>
+        </div>
+        <div class="info-card panel">
+          <h3>目标用户</h3>
+          <p>有知识管理、收藏、灵感捕捉和研究整理需求的知识工作者：开发者、产品经理、研究员、创作者、学生和 AI power users。</p>
+        </div>
+        <div class="info-card panel">
+          <h3>产品理念</h3>
+          <p>用“拍一拍”降低输入成本，用“理一理”管理截屏分析知识，用“发一发”分发到 NotebookLM 与 Obsidian，再用“养一养”和“聚一聚”增加持续贡献 Context 的动力。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section summary-section" aria-label="产品总结">
+      <div class="panel hero-card">
+        <span class="section-kicker">SUMMARY</span>
+        <h2>做 Agent Context 收集的多邻国，和 Context 分发的 Amazon。</h2>
+        <p>Duonix 一边通过拍一拍、桌宠成长和好友互动，让用户愿意持续提供高质量 Context；另一边把这些 Context 整理成可复用的知识原子，分发到 NotebookLM、Obsidian 和未来更多 Agent 工具中继续产生价值。</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>Duonix · AIHackerHouse local-only macOS prototype</span>
+      <span>媒体占位目录：design/demo/assets/videos/ · design/demo/assets/images/</span>
+    </footer>
+  </main>
+  <script>
+    document.querySelectorAll('.video-card').forEach((card) => {
+      const video = card.querySelector('video');
+      const image = card.querySelector('img');
+      const fallback = card.querySelector('.video-fallback');
+      if (!fallback) return;
+      if (video) {
+        video.addEventListener('loadedmetadata', () => {
+          fallback.style.display = 'none';
+        });
+        video.addEventListener('error', () => {
+          fallback.style.display = 'grid';
+        });
+      }
+      if (image) {
+        image.addEventListener('load', () => {
+          fallback.style.display = 'none';
+        });
+        image.addEventListener('error', () => {
+          fallback.style.display = 'grid';
+        });
+      }
+      if (image && image.complete && image.naturalWidth > 0) {
+        fallback.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

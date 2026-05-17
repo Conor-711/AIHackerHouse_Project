@@ -1,0 +1,2 @@
+请将 Agent 与导出流程录屏文件放在同目录，并命名为 agent-export-demo.mp4
+建议内容：在聊天框检索/分类/整理截图历史 -> 输入导出主题 -> NotebookLM 预览与导出 -> Obsidian 预览与导出。
