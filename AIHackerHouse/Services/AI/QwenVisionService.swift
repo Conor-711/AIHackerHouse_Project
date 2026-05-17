@@ -41,6 +41,7 @@ struct QwenVisionService {
         summary: natural-language Chinese summary
         tags: array of short Chinese tags
         actions: array of possible next actions, can be empty
+        webURL: visible webpage URL if this is web content and a URL is readable in the screenshot, otherwise null
         """
         return [
             "model": model,
@@ -78,9 +79,29 @@ struct QwenVisionService {
             let summary = parsed["summary"] as? String ?? content
             let tags = parsed["tags"] as? [String] ?? []
             let actions = parsed["actions"] as? [String] ?? []
-            return VisionAnalysis(title: title, summary: summary, tags: tags, actions: actions, userRemark: userRemark, rawResponse: content)
+            let webURL = normalizedWebURL(from: parsed["webURL"] as? String) ?? normalizedWebURL(from: content)
+            return VisionAnalysis(title: title, summary: summary, tags: tags, actions: actions, webURL: webURL, userRemark: userRemark, rawResponse: content)
         }
-        return VisionAnalysis(title: "视觉笔记", summary: content, tags: [], actions: [], userRemark: userRemark, rawResponse: content)
+        return VisionAnalysis(title: "视觉笔记", summary: content, tags: [], actions: [], webURL: normalizedWebURL(from: content), userRemark: userRemark, rawResponse: content)
+    }
+
+    private func normalizedWebURL(from text: String?) -> String? {
+        guard let text else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.lowercased() != "null", trimmed.lowercased() != "none" else { return nil }
+        let pattern = #"https?://[^\s"'<>()\[\]{}，。；、]+"#
+        if let regex = try? NSRegularExpression(pattern: pattern),
+           let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..<trimmed.endIndex, in: trimmed)),
+           let range = Range(match.range, in: trimmed) {
+            return String(trimmed[range]).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!?)]}"))
+        }
+        if trimmed.contains("."),
+           !trimmed.contains(" "),
+           let url = URL(string: "https://\(trimmed)"),
+           url.host != nil {
+            return url.absoluteString
+        }
+        return nil
     }
 
     enum QwenVisionError: LocalizedError {

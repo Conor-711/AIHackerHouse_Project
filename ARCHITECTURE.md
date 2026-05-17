@@ -25,6 +25,7 @@ AIHackerHouse/
   Services/
     Agent/
       AgentCaptureTools.swift
+      AgentExportService.swift
       OpenClawAgentService.swift
     AI/
       QwenVisionService.swift
@@ -63,7 +64,7 @@ AIHackerHouse/
 4. `CaptureRemarkWindow` asks for an optional short remark.
 5. `ImageCompressionService` creates a compressed JPEG for VLM upload and local history.
 6. `QwenVisionService` sends text plus image data URL to DashScope OpenAI-compatible chat completions using `qwen3.6-plus`.
-7. The service asks for both natural-language summary and structured JSON fields.
+7. The service asks for both natural-language summary and structured JSON fields, including `webURL` when a readable webpage URL is visible in the screenshot.
 8. `CaptureHistoryService` persists compressed image and analysis result locally.
 9. `PetStateManager` publishes pet state changes for capture, thinking, success, and error.
 
@@ -98,6 +99,19 @@ Supported app-local Agent tools:
 - `search_captures`: search title, summary, tags, actions, and user remark.
 - `update_capture_analysis`: update title, summary, tags, and actions for one screenshot.
 - `delete_capture`: delete one history item and its compressed local image.
+
+## Agent Export Flow
+
+The Agent tab includes a dedicated export module backed by `AgentExportService`.
+
+1. The user chooses either NotebookLM or Obsidian export and enters a topic.
+2. `AgentExportService` loads all local `CaptureHistoryItem` records.
+3. The service calls DashScope's OpenAI-compatible chat completions endpoint with `qwen3.6-plus` to semantically select relevant screenshot analyses.
+4. The UI shows a preview list containing matched analyses, relevance scores, and selection reasons.
+5. After user confirmation, the app opens a local directory picker.
+6. NotebookLM export writes a single Markdown source pack optimized for upload as one source.
+7. Obsidian export writes a local folder containing an index note, topic hub, tag nodes, concept nodes, and linked capture notes using Obsidian wiki links.
+8. Capture notes link back to the topic hub, export index, tag nodes, concept nodes, and semantically related captures to form an Obsidian knowledge graph.
 
 ## Security Rules
 

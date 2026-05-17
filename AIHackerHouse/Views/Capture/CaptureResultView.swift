@@ -13,6 +13,26 @@ struct CaptureResultView: View {
             Text(analysis.summary)
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
+            if let webURL = analysis.webURL,
+               let url = URL(string: webURL) {
+                Link(destination: url) {
+                    HStack(spacing: 8) {
+                        Text("WEB URL")
+                            .font(.system(.caption, design: .monospaced).weight(.black))
+                            .foregroundStyle(accent)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .background(ink)
+                        Text(webURL)
+                            .font(.system(.caption, design: .monospaced).weight(.bold))
+                            .lineLimit(1)
+                    }
+                    .padding(8)
+                    .background(Color.white)
+                    .overlay(Rectangle().stroke(ink, lineWidth: 2))
+                }
+                .buttonStyle(.plain)
+            }
             if !analysis.tags.isEmpty {
                 FlowLayout(items: analysis.tags) { tag in
                     Text(tag)

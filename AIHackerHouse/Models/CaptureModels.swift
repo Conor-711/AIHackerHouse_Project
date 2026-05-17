@@ -45,8 +45,21 @@ struct VisionAnalysis: Codable, Equatable, Identifiable {
     var summary: String
     var tags: [String]
     var actions: [String]
+    var webURL: String?
     var userRemark: String
     var rawResponse: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case createdAt
+        case title
+        case summary
+        case tags
+        case actions
+        case webURL
+        case userRemark
+        case rawResponse
+    }
 
     init(
         id: UUID = UUID(),
@@ -55,6 +68,7 @@ struct VisionAnalysis: Codable, Equatable, Identifiable {
         summary: String,
         tags: [String],
         actions: [String],
+        webURL: String? = nil,
         userRemark: String,
         rawResponse: String
     ) {
@@ -64,8 +78,22 @@ struct VisionAnalysis: Codable, Equatable, Identifiable {
         self.summary = summary
         self.tags = tags
         self.actions = actions
+        self.webURL = webURL
         self.userRemark = userRemark
         self.rawResponse = rawResponse
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        title = try container.decode(String.self, forKey: .title)
+        summary = try container.decode(String.self, forKey: .summary)
+        tags = try container.decode([String].self, forKey: .tags)
+        actions = try container.decode([String].self, forKey: .actions)
+        webURL = try container.decodeIfPresent(String.self, forKey: .webURL)
+        userRemark = try container.decode(String.self, forKey: .userRemark)
+        rawResponse = try container.decode(String.self, forKey: .rawResponse)
     }
 }
 

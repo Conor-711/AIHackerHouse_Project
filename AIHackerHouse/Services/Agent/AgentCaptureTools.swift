@@ -55,6 +55,7 @@ struct AgentCaptureTools {
             [\(index + 1)] id=\(item.id.uuidString)
             title=\(item.analysis.title)
             summary=\(item.analysis.summary)
+            webURL=\(item.analysis.webURL ?? "none")
             tags=\(item.analysis.tags.joined(separator: ", "))
             actions=\(item.analysis.actions.joined(separator: " | "))
             remark=\(item.analysis.userRemark)
@@ -104,6 +105,7 @@ struct AgentCaptureTools {
                 item.id.uuidString,
                 item.analysis.title,
                 item.analysis.summary,
+                item.analysis.webURL ?? "",
                 item.analysis.tags.joined(separator: " "),
                 item.analysis.actions.joined(separator: " "),
                 item.analysis.userRemark

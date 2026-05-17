@@ -7,6 +7,7 @@ final class AppState: ObservableObject {
     @Published var pipeline = CapturePipelineController()
     @Published var petState = PetStateManager.shared
     @Published var agent = OpenClawAgentService.shared
+    @Published var exporter = AgentExportService.shared
     @Published var configStatusText = "Checking local config"
 
     private let inputMonitor = InputMonitor()
@@ -28,6 +29,11 @@ final class AppState: ObservableObject {
             }
             .store(in: &cancellables)
         agent.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+        exporter.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
             }
