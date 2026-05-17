@@ -3,28 +3,33 @@ import SwiftUI
 struct CaptureResultView: View {
     let analysis: VisionAnalysis
 
+    private let ink = Color(red: 0.08, green: 0.08, blue: 0.08)
+    private let accent = Color(red: 0.91, green: 1.0, blue: 0.24)
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(analysis.title)
-                .font(.title3.bold())
+                .font(.system(.title3, design: .monospaced).weight(.black))
             Text(analysis.summary)
-                .font(.body)
+                .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
             if !analysis.tags.isEmpty {
                 FlowLayout(items: analysis.tags) { tag in
                     Text(tag)
-                        .font(.caption.weight(.semibold))
+                        .font(.system(.caption, design: .monospaced).weight(.black))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(.blue.opacity(0.12), in: Capsule())
+                        .background(accent)
+                        .overlay(Rectangle().stroke(ink, lineWidth: 2))
                 }
             }
             if !analysis.actions.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("行动项")
-                        .font(.headline)
+                    Text("ACTION ITEMS")
+                        .font(.system(.headline, design: .monospaced).weight(.black))
                     ForEach(analysis.actions, id: \.self) { action in
                         Text("- \(action)")
+                            .font(.system(.body, design: .monospaced))
                             .textSelection(.enabled)
                     }
                 }

@@ -6,6 +6,7 @@ import Foundation
 final class CapturePipelineController: ObservableObject {
     @Published var status: CapturePipelineStatus = .idle
     @Published var pendingScreenshot: NSImage?
+    @Published var pendingRemarkAnchor: NSPoint?
     @Published var latestAnalysis: VisionAnalysis?
     @Published var historyItems: [CaptureHistoryItem] = []
 
@@ -42,9 +43,12 @@ final class CapturePipelineController: ObservableObject {
             _ = try CaptureHistoryService.shared.save(jpegData: jpegData, analysis: analysis)
             reloadHistory()
             pendingJPEGData = nil
+            pendingScreenshot = nil
+            pendingRemarkAnchor = nil
             status = .succeeded
             PetStateManager.shared.update(for: status)
         } catch {
+            saveFailedAnalysis(jpegData: jpegData, remark: remark, error: error)
             setFailure(error.localizedDescription)
         }
     }
@@ -52,6 +56,7 @@ final class CapturePipelineController: ObservableObject {
     func cancelPendingRemark() {
         pendingJPEGData = nil
         pendingScreenshot = nil
+        pendingRemarkAnchor = nil
         status = .idle
         PetStateManager.shared.update(for: status)
     }
@@ -64,6 +69,7 @@ final class CapturePipelineController: ObservableObject {
         do {
             status = .capturing
             PetStateManager.shared.update(for: status)
+            pendingRemarkAnchor = NSEvent.mouseLocation
             let screenshot = try await ScreenCaptureService.shared.captureMouseScreen()
             let jpegData = try ImageCompressionService.shared.jpegData(from: screenshot)
             pendingScreenshot = screenshot
@@ -78,5 +84,22 @@ final class CapturePipelineController: ObservableObject {
     private func setFailure(_ message: String) {
         status = .failed(message)
         PetStateManager.shared.update(for: status)
+    }
+
+    private func saveFailedAnalysis(jpegData: Data, remark: String, error: Error) {
+        let analysis = VisionAnalysis(
+            title: "分析未完成",
+            summary: error.localizedDescription,
+            tags: ["待分析"],
+            actions: ["检查 .aihackerhouse.local.json 后重新截图"],
+            userRemark: remark,
+            rawResponse: error.localizedDescription
+        )
+        latestAnalysis = analysis
+        _ = try? CaptureHistoryService.shared.save(jpegData: jpegData, analysis: analysis)
+        reloadHistory()
+        pendingJPEGData = nil
+        pendingScreenshot = nil
+        pendingRemarkAnchor = nil
     }
 }

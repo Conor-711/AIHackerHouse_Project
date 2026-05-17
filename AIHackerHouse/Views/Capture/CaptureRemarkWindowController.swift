@@ -9,11 +9,12 @@ final class CaptureRemarkWindowController {
 
     private init() {}
 
-    func show(onSubmit: @escaping (String) -> Void, onSkip: @escaping () -> Void, onCancel: @escaping () -> Void) {
+    func show(anchor: NSPoint?, onSubmit: @escaping (String) -> Void, onSkip: @escaping () -> Void, onCancel: @escaping () -> Void) {
         close()
         let rootView = CaptureRemarkPanelView(onSubmit: onSubmit, onSkip: onSkip, onCancel: onCancel)
+        let size = NSSize(width: 420, height: 210)
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 210),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -25,10 +26,7 @@ final class CaptureRemarkWindowController {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(rootView: rootView)
-        if let screen = NSScreen.main {
-            let visible = screen.visibleFrame
-            panel.setFrameOrigin(NSPoint(x: visible.midX - 210, y: visible.maxY - 260))
-        }
+        panel.setFrameOrigin(frameOrigin(near: anchor, windowSize: size))
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         window = panel
@@ -37,6 +35,19 @@ final class CaptureRemarkWindowController {
     func close() {
         window?.close()
         window = nil
+    }
+
+    private func frameOrigin(near anchor: NSPoint?, windowSize: NSSize) -> NSPoint {
+        let point = anchor ?? NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.visibleFrame.contains(point) } ?? NSScreen.main
+        guard let visible = screen?.visibleFrame else {
+            return NSPoint(x: point.x + 18, y: point.y - windowSize.height - 18)
+        }
+        let preferred = NSPoint(x: point.x + 18, y: point.y - windowSize.height - 18)
+        return NSPoint(
+            x: min(max(preferred.x, visible.minX + 12), visible.maxX - windowSize.width - 12),
+            y: min(max(preferred.y, visible.minY + 12), visible.maxY - windowSize.height - 12)
+        )
     }
 }
 

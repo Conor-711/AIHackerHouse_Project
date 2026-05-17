@@ -1,5 +1,11 @@
 import Foundation
 
+enum PetDisplayMode: Equatable {
+    case silent
+    case active
+    case transitioning
+}
+
 enum PetMood: String, CaseIterable, Identifiable {
     case idle
     case capturing

@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 
@@ -43,14 +44,6 @@ final class AppState: ObservableObject {
         }
     }
 
-    func triggerCapture() {
-        inputMonitor.triggerManually()
-    }
-
-    func enableThreeFingerCapture() {
-        inputMonitor.enableThreeFingerBridge()
-    }
-
     func showPetIfNeeded() {
         guard !hasShownPet else { return }
         hasShownPet = true
@@ -69,6 +62,7 @@ final class AppState: ObservableObject {
     private func handlePipelineStatus(_ status: CapturePipelineStatus) {
         if status == .waitingForRemark {
             CaptureRemarkWindowController.shared.show(
+                anchor: pipeline.pendingRemarkAnchor,
                 onSubmit: { [weak self] remark in
                     Task { @MainActor in
                         CaptureRemarkWindowController.shared.close()

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIHackerHouse Frontend Design Concepts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #151515;
+      --muted: rgba(21, 21, 21, .62);
+      --paper: #f4f0e8;
+      --panel: rgba(255,255,255,.68);
+      --line: rgba(20,20,20,.12);
+      --accent: #ff5a1f;
+      --accent-2: #1769ff;
+      --radius: 28px;
+      --shadow: 0 30px 90px rgba(25, 21, 16, .16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #111;
+      font-family: "Bricolage Grotesque", ui-sans-serif, sans-serif;
+      min-height: 100vh;
+    }
+
+    button { font: inherit; }
+
+    .shell {
+      min-height: 100vh;
+      padding: 26px;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255, 90, 31, .34), transparent 30%),
+        radial-gradient(circle at 90% 0%, rgba(23, 105, 255, .30), transparent 26%),
+        linear-gradient(135deg, #191716, #060606 62%, #14100d);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 22px;
+      color: #fff;
+      margin-bottom: 22px;
+      align-items: end;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(34px, 6vw, 80px);
+      letter-spacing: -.07em;
+      line-height: .9;
+    }
+
+    .hero p {
+      margin: 0 0 8px;
+      color: rgba(255,255,255,.72);
+      font-size: 18px;
+      max-width: 640px;
+      line-height: 1.55;
+    }
+
+    .switcher {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .switcher button {
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      transition: .22s ease;
+    }
+
+    .switcher button.active,
+    .switcher button:hover {
+      background: #fff;
+      color: #111;
+      transform: translateY(-2px);
+    }
+
+    .concept {
+      display: none;
+      border-radius: 38px;
+      overflow: hidden;
+      box-shadow: 0 44px 140px rgba(0,0,0,.42);
+      min-height: 760px;
+    }
+
+    .concept.active { display: block; animation: rise .42s ease both; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .app {
+      min-height: 760px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+    }
+
+    .sidebar {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+      font-size: 22px;
+    }
+
+    .pet-dot {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      font-size: 22px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .nav-item {
+      border: 0;
+      padding: 13px 14px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: .2s ease;
+    }
+
+    .workspace {
+      padding: 28px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 22px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .title h2 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: -.055em;
+    }
+
+    .title p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 10px 14px;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    .pages {
+      display: grid;
+      grid-template-columns: 1.35fr .85fr;
+      gap: 20px;
+    }
+
+    .card {
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .capture-preview {
+      min-height: 260px;
+      border-radius: 26px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .fake-screen {
+      height: 168px;
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .mini-panel { border-radius: 14px; padding: 12px; }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .thumb {
+      height: 58px;
+      border-radius: 14px;
+      overflow: hidden;
+      padding: 8px;
+      display: flex;
+      align-items: end;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .agent-box {
+      min-height: 300px;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 16px;
+    }
+
+    .message-list { display: grid; gap: 12px; align-content: start; }
+
+    .msg {
+      max-width: 82%;
+      border-radius: 18px;
+      padding: 12px 14px;
+      line-height: 1.42;
+      font-size: 14px;
+    }
+
+    .msg.user { margin-left: auto; }
+
+    .prompt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .prompt {
+      border-radius: 999px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .input {
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .profile-grid { display: grid; gap: 14px; }
+
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    .stat { border-radius: 18px; padding: 14px; }
+
+    .stat strong { display: block; font-size: 24px; letter-spacing: -.04em; }
+
+    .scheme-1 {
+      --ink: #20130d;
+      --muted: rgba(32, 19, 13, .62);
+      --paper: #f3eadf;
+      --accent: #ff6a2a;
+      --accent-2: #2748ff;
+      background:
+        radial-gradient(circle at 70% 15%, rgba(255,106,42,.22), transparent 30%),
+        linear-gradient(135deg, #f7efe5, #e9dac9);
+    }
+
+    .scheme-1 .sidebar { background: rgba(255,255,255,.42); border-right: 1px solid rgba(70,35,15,.1); }
+    .scheme-1 .workspace { background: rgba(255,250,244,.66); }
+    .scheme-1 .pet-dot { background: #ff6a2a; color: #fff; box-shadow: 0 16px 40px rgba(255,106,42,.38); }
+    .scheme-1 .nav-item { background: transparent; color: rgba(32,19,13,.66); }
+    .scheme-1 .nav-item.active { background: #20130d; color: #fff; }
+    .scheme-1 .card, .scheme-1 .capture-preview { background: rgba(255,255,255,.55); border: 1px solid rgba(56,30,18,.12); box-shadow: var(--shadow); }
+    .scheme-1 .fake-screen { background: linear-gradient(135deg, #fff7ee, #ffd9bd); }
+    .scheme-1 .mini-panel { background: rgba(255,255,255,.66); }
+    .scheme-1 .thumb:nth-child(odd) { background: linear-gradient(135deg, #ffb08a, #fff0d8); }
+    .scheme-1 .thumb:nth-child(even) { background: linear-gradient(135deg, #cbd6ff, #fff7ec); }
+    .scheme-1 .pill, .scheme-1 .prompt, .scheme-1 .input { background: #20130d; color: #fff; }
+    .scheme-1 .msg { background: rgba(255,255,255,.72); }
+    .scheme-1 .msg.user { background: #ff6a2a; color: #fff; }
+    .scheme-1 .stat { background: #fff7ef; }
+
+    .scheme-2 {
+      --ink: #d7fff2;
+      --muted: rgba(215,255,242,.62);
+      --accent: #7cffcb;
+      --accent-2: #ff3df2;
+      background:
+        linear-gradient(90deg, rgba(124,255,203,.05) 1px, transparent 1px),
+        linear-gradient(rgba(124,255,203,.05) 1px, transparent 1px),
+        radial-gradient(circle at 75% 20%, rgba(255,61,242,.25), transparent 28%),
+        #07120f;
+      background-size: 34px 34px, 34px 34px, auto, auto;
+      color: var(--ink);
+      font-family: "Space Grotesk", ui-sans-serif, sans-serif;
+    }
+
+    .scheme-2 .sidebar { background: rgba(7,18,15,.86); border-right: 1px solid rgba(124,255,203,.2); }
+    .scheme-2 .workspace { background: rgba(7,18,15,.48); }
+    .scheme-2 .pet-dot { background: #7cffcb; color: #07120f; box-shadow: 0 0 36px rgba(124,255,203,.42); }
+    .scheme-2 .nav-item { background: rgba(124,255,203,.06); color: rgba(215,255,242,.72); border: 1px solid rgba(124,255,203,.12); }
+    .scheme-2 .nav-item.active { background: #7cffcb; color: #07120f; }
+    .scheme-2 .card, .scheme-2 .capture-preview { background: rgba(8,31,26,.72); border: 1px solid rgba(124,255,203,.22); box-shadow: 0 26px 70px rgba(0,0,0,.35); }
+    .scheme-2 .fake-screen { background: linear-gradient(135deg, rgba(124,255,203,.16), rgba(255,61,242,.12)); border: 1px solid rgba(124,255,203,.18); }
+    .scheme-2 .mini-panel { background: rgba(7,18,15,.72); border: 1px solid rgba(124,255,203,.16); }
+    .scheme-2 .thumb:nth-child(odd) { background: linear-gradient(135deg, #12362d, #7cffcb); color: #07120f; }
+    .scheme-2 .thumb:nth-child(even) { background: linear-gradient(135deg, #2b1232, #ff3df2); color: #fff; }
+    .scheme-2 .pill, .scheme-2 .prompt, .scheme-2 .input { background: rgba(124,255,203,.12); border: 1px solid rgba(124,255,203,.24); color: var(--ink); }
+    .scheme-2 .msg { background: rgba(124,255,203,.1); border: 1px solid rgba(124,255,203,.16); }
+    .scheme-2 .msg.user { background: #7cffcb; color: #07120f; }
+    .scheme-2 .stat { background: rgba(124,255,203,.08); border: 1px solid rgba(124,255,203,.16); }
+
+    .scheme-3 {
+      --ink: #171717;
+      --muted: rgba(23,23,23,.62);
+      --accent: #e8ff3d;
+      --accent-2: #111;
+      background: #f7f4ea;
+      color: var(--ink);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .scheme-3 .app { grid-template-columns: 238px 1fr; }
+    .scheme-3 .sidebar { background: #e8ff3d; border-right: 3px solid #111; }
+    .scheme-3 .workspace { background: #f7f4ea; }
+    .scheme-3 .brand { letter-spacing: -.08em; }
+    .scheme-3 .pet-dot { background: #111; color: #e8ff3d; border-radius: 6px; }
+    .scheme-3 .nav-item { background: transparent; color: #111; border: 2px solid #111; border-radius: 0; box-shadow: 4px 4px 0 #111; }
+    .scheme-3 .nav-item.active { background: #111; color: #e8ff3d; }
+    .scheme-3 .card, .scheme-3 .capture-preview { background: #fff; border: 3px solid #111; border-radius: 0; box-shadow: 8px 8px 0 #111; }
+    .scheme-3 .fake-screen { background: #f0f0f0; border: 2px solid #111; border-radius: 0; }
+    .scheme-3 .mini-panel { background: #fff; border: 2px solid #111; border-radius: 0; }
+    .scheme-3 .thumb { border: 2px solid #111; border-radius: 0; box-shadow: 3px 3px 0 #111; }
+    .scheme-3 .thumb:nth-child(odd) { background: #e8ff3d; }
+    .scheme-3 .thumb:nth-child(even) { background: #fff; }
+    .scheme-3 .pill, .scheme-3 .prompt, .scheme-3 .input { background: #111; color: #e8ff3d; border-radius: 0; }
+    .scheme-3 .msg { background: #fff; border: 2px solid #111; border-radius: 0; }
+    .scheme-3 .msg.user { background: #e8ff3d; }
+    .scheme-3 .stat { background: #fff; border: 2px solid #111; border-radius: 0; }
+
+    .page-sample { display: grid; gap: 20px; }
+    .section-title { margin: 0 0 10px; font-size: 18px; letter-spacing: -.03em; }
+    .fine { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    @media (max-width: 980px) {
+      .hero, .pages, .app { grid-template-columns: 1fr; }
+      .sidebar { min-height: auto; }
+      .history-grid { grid-template-columns: repeat(2, 1fr); }
+      .switcher { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <h1>AIHackerHouse UI Concepts</h1>
+        <p>三套面向 macOS AI 截图宠物应用的侧边栏式前端视觉方向。每套都覆盖首页、Agent 聊天任务页与 Profile 页。</p>
+      </div>
+      <div class="switcher" aria-label="设计方案切换">
+        <button class="active" data-target="concept-1">01 Warm Desk Pet</button>
+        <button data-target="concept-2">02 Neon Operator</button>
+        <button data-target="concept-3">03 Raw Hacker Board</button>
+      </div>
+    </section>
+
+    <section id="concept-1" class="concept active scheme-1">
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><span class="pet-dot">🐾</span>AIHackerHouse</div>
+          <nav class="nav">
+            <button class="nav-item active">⌘ 首页捕捉</button>
+            <button class="nav-item">✦ Agent 任务</button>
+            <button class="nav-item">☻ Profile</button>
+          </nav>
+          <div class="card"><strong>设计关键词</strong><p class="fine">温暖、桌面伙伴、柔软材质、轻知识卡片。适合把桌面宠物做成陪伴感核心。</p></div>
+        </aside>
+        <section class="workspace">
+          <div class="topbar"><div class="title"><h2>灵感捕捉首页</h2><p>三指双击后，宠物在鼠标旁递出备注气泡，截图进入轻量网格历史。</p></div><span class="pill">Ready · Qwen3.6</span></div>
+          <div class="pages">
+            <div class="page-sample">
+              <div class="capture-preview"><div class="fake-screen"><div class="mini-panel">App Store 页面重点</div><div class="mini-panel">待办：整理发布流程</div></div><div><h3 class="section-title">最近一次截图</h3><p class="fine">截图不占满界面，只作为上下文卡片进入历史。</p></div></div>
+              <div class="card"><h3 class="section-title">本地历史 · 四列缩略图</h3><div class="history-grid"><div class="thumb">发布流程</div><div class="thumb">报错分析</div><div class="thumb">竞品截图</div><div class="thumb">会议记录</div></div></div>
+            </div>
+            <div class="page-sample">
+              <div class="card agent-box"><div><h3 class="section-title">Agent 页面</h3><div class="message-list"><div class="msg">我可以帮你把这张截图拆成 PRD、待办或代码任务。</div><div class="msg user">帮我分析提交失败原因</div></div></div><div><div class="prompt-row"><span class="prompt">总结截图</span><span class="prompt">生成任务</span><span class="prompt">找风险点</span></div><div class="input">和 Agent 说点什么 <strong>↵</strong></div></div></div>
+              <div class="card profile-grid"><h3 class="section-title">Profile 页面</h3><div class="stat-row"><div class="stat"><strong>128</strong><span class="fine">截图</span></div><div class="stat"><strong>42</strong><span class="fine">任务</span></div><div class="stat"><strong>7d</strong><span class="fine">连续</span></div></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="concept-2" class="concept scheme-2">
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><span class="pet-dot">◈</span>AHH.OS</div>
+          <nav class="nav">
+            <button class="nav-item active">01 / CAPTURE</button>
+            <button class="nav-item">02 / AGENT</button>
+            <button class="nav-item">03 / PROFILE</button>
+          </nav>
+          <div class="card"><strong>设计关键词</strong><p class="fine">赛博终端、实时感、深色低干扰。适合开发者工具气质和 agent 操作台。</p></div>
+        </aside>
+        <section class="workspace">
+          <div class="topbar"><div class="title"><h2>Visual Ops Console</h2><p>截图、分析、任务派发都像一个运行中的桌面控制台。</p></div><span class="pill">TRACKPAD ONLINE</span></div>
+          <div class="pages">
+            <div class="page-sample">
+              <div class="capture-preview"><div class="fake-screen"><div class="mini-panel">SCREEN-CAPTURE: OK</div><div class="mini-panel">VLM-NOTES: 4 BLOCKS</div></div><div><h3 class="section-title">Home</h3><p class="fine">突出状态、运行信号和低亮度截图历史，适合长时间挂在桌面。</p></div></div>
+              <div class="card"><h3 class="section-title">History Stream</h3><div class="history-grid"><div class="thumb">#SHIP</div><div class="thumb">#BUG</div><div class="thumb">#IDEA</div><div class="thumb">#DOC</div></div></div>
+            </div>
+            <div class="page-sample">
+              <div class="card agent-box"><div><h3 class="section-title">Agent Command</h3><div class="message-list"><div class="msg">Awaiting task packet. Attach screenshots or ask for planning.</div><div class="msg user">Generate implementation plan from latest capture.</div></div></div><div><div class="prompt-row"><span class="prompt">/debug</span><span class="prompt">/summarize</span><span class="prompt">/roadmap</span></div><div class="input">Transmit command <strong>↵</strong></div></div></div>
+              <div class="card profile-grid"><h3 class="section-title">Operator Profile</h3><div class="stat-row"><div class="stat"><strong>92%</strong><span class="fine">focus</span></div><div class="stat"><strong>314</strong><span class="fine">captures</span></div><div class="stat"><strong>18</strong><span class="fine">agents</span></div></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="concept-3" class="concept scheme-3">
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><span class="pet-dot">S</span>SNAP LAB</div>
+          <nav class="nav">
+            <button class="nav-item active">HOME</button>
+            <button class="nav-item">AGENT</button>
+            <button class="nav-item">PROFILE</button>
+          </nav>
+          <div class="card"><strong>设计关键词</strong><p class="fine">粗粝、高对比、实验室白板。适合强调效率、任务流和 hacker house 感。</p></div>
+        </aside>
+        <section class="workspace">
+          <div class="topbar"><div class="title"><h2>Screenshot Workbench</h2><p>极强信息密度，所有截图都是可点击的任务证据。</p></div><span class="pill">LOCAL ONLY</span></div>
+          <div class="pages">
+            <div class="page-sample">
+              <div class="capture-preview"><div class="fake-screen"><div class="mini-panel">CAPTURE CARD</div><div class="mini-panel">NOTE INPUT NEAR CURSOR</div></div><div><h3 class="section-title">Home Board</h3><p class="fine">去装饰化但强记忆点，历史像墙上的证据卡。</p></div></div>
+              <div class="card"><h3 class="section-title">Local History</h3><div class="history-grid"><div class="thumb">01 NOTE</div><div class="thumb">02 TASK</div><div class="thumb">03 BUG</div><div class="thumb">04 PLAN</div></div></div>
+            </div>
+            <div class="page-sample">
+              <div class="card agent-box"><div><h3 class="section-title">Agent Dispatch</h3><div class="message-list"><div class="msg">Paste intent. I turn captures into tasks.</div><div class="msg user">Make this screenshot actionable.</div></div></div><div><div class="prompt-row"><span class="prompt">WRITE SPEC</span><span class="prompt">CREATE TODO</span><span class="prompt">EXPLAIN UI</span></div><div class="input">TYPE TASK <strong>RUN</strong></div></div></div>
+              <div class="card profile-grid"><h3 class="section-title">Profile</h3><div class="stat-row"><div class="stat"><strong>21</strong><span class="fine">projects</span></div><div class="stat"><strong>8</strong><span class="fine">habits</span></div><div class="stat"><strong>5</strong><span class="fine">models</span></div></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.switcher button');
+    const concepts = document.querySelectorAll('.concept');
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        buttons.forEach((item) => item.classList.remove('active'));
+        concepts.forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        document.getElementById(button.dataset.target).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

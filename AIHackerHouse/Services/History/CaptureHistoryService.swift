@@ -36,6 +36,14 @@ final class CaptureHistoryService {
         return item
     }
 
+    func screenshotURL(for item: CaptureHistoryItem) throws -> URL {
+        try screenshotsDirectoryURL().appendingPathComponent(item.screenshotFilename)
+    }
+
+    private func screenshotsDirectoryURL() throws -> URL {
+        try LocalConfigService.shared.dataDirectoryURL().appendingPathComponent("Screenshots")
+    }
+
     private func historyURL() throws -> URL {
         try LocalConfigService.shared.dataDirectoryURL().appendingPathComponent("history.json")
     }

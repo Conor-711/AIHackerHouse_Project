@@ -40,7 +40,6 @@ You can trigger capture with:
 
 - Three-finger double-tap on the trackpad.
 - Double Option key as a debug fallback.
-- The `手动截图测试` button in the main window.
 
 ## macOS Permissions
 
@@ -59,4 +58,4 @@ Runtime data is stored under:
 ~/Desktop/AIHackerHouse/AIHackerHouseData/
 ```
 
-This directory contains compressed screenshots and `history.json`.
+This directory contains compressed screenshots and `history.json`. History is append-only by default and does not impose an item count limit.

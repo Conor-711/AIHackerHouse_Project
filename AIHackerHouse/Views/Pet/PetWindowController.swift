@@ -15,7 +15,7 @@ final class PetWindowController {
             return
         }
         let panel = NSPanel(
-            contentRect: NSRect(x: 1200, y: 420, width: 180, height: 170),
+            contentRect: NSRect(x: 1200, y: 420, width: 220, height: 210),
             styleMask: [.borderless],
             backing: .buffered,
             defer: false

@@ -19,14 +19,14 @@
 2. Trigger capture with one of:
    - Three-finger double-tap on the trackpad.
    - Double Option key.
-   - `手动截图测试` button.
 3. Confirm the desktop pet changes to capturing/waiting state.
 4. Confirm the remark floating panel appears.
 5. Enter a short remark or click skip.
 6. Confirm the app moves to analyzing state.
 7. Confirm Qwen returns a Chinese title, summary, tags, and actions.
-8. Confirm local history appears in the main window.
-9. Confirm files are created under `AIHackerHouseData/`.
+8. Confirm local history appears as a four-column thumbnail grid in the main window.
+9. Click a screenshot thumbnail and confirm the analysis expands below it.
+10. Confirm files are created under `AIHackerHouseData/`.
 
 ## Known Prototype Caveats
 
