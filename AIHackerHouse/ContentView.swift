@@ -280,6 +280,7 @@ struct ContentView: View {
         agentPrompt = ""
         Task {
             await appState.agent.send(prompt)
+            appState.pipeline.reloadHistory()
         }
     }
 

@@ -40,11 +40,36 @@ final class CaptureHistoryService {
         try screenshotsDirectoryURL().appendingPathComponent(item.screenshotFilename)
     }
 
+    func updateAnalysis(for id: UUID, mutate: (inout VisionAnalysis) -> Void) throws -> CaptureHistoryItem? {
+        var items = try loadItems()
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return nil }
+        mutate(&items[index].analysis)
+        try saveItems(items)
+        return items[index]
+    }
+
+    func deleteItem(id: UUID) throws -> Bool {
+        var items = try loadItems()
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        let item = items.remove(at: index)
+        let imageURL = try screenshotURL(for: item)
+        if FileManager.default.fileExists(atPath: imageURL.path) {
+            try FileManager.default.removeItem(at: imageURL)
+        }
+        try saveItems(items)
+        return true
+    }
+
     private func screenshotsDirectoryURL() throws -> URL {
         try LocalConfigService.shared.dataDirectoryURL().appendingPathComponent("Screenshots")
     }
 
     private func historyURL() throws -> URL {
         try LocalConfigService.shared.dataDirectoryURL().appendingPathComponent("history.json")
+    }
+
+    private func saveItems(_ items: [CaptureHistoryItem]) throws {
+        let historyData = try encoder.encode(items)
+        try historyData.write(to: historyURL(), options: .atomic)
     }
 }

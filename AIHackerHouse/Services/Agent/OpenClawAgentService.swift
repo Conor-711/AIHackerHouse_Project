@@ -25,7 +25,8 @@ final class OpenClawAgentService: ObservableObject {
         do {
             let response = try await runOpenClawAgent(prompt: prompt)
             backend = .openClaw
-            messages.append(AgentMessage(role: .assistant, content: response))
+            let finalResponse = try processAgentResponse(response)
+            messages.append(AgentMessage(role: .assistant, content: finalResponse))
             statusText = "OpenClaw completed"
         } catch {
             statusText = "OpenClaw unavailable, using Qwen"
@@ -33,7 +34,8 @@ final class OpenClawAgentService: ObservableObject {
                 let config = try LocalConfigService.shared.loadConfig()
                 let response = try await runQwenAgent(prompt: prompt, config: config)
                 backend = .qwen
-                messages.append(AgentMessage(role: .assistant, content: response))
+                let finalResponse = try processAgentResponse(response)
+                messages.append(AgentMessage(role: .assistant, content: finalResponse))
                 statusText = "Qwen completed"
             } catch {
                 backend = .qwen
@@ -101,8 +103,10 @@ final class OpenClawAgentService: ObservableObject {
         """
         You are the AIHackerHouse in-app agent. Use an OpenClaw-style agent workflow: understand the task, inspect the provided local capture context, propose concrete next steps, and be concise.
 
+        \(AgentCaptureTools.shared.toolInstructions)
+
         Recent capture context:
-        \(recentCaptureContext())
+        \(AgentCaptureTools.shared.context())
 
         User task:
         \(prompt)
@@ -115,29 +119,33 @@ final class OpenClawAgentService: ObservableObject {
             "messages": [
                 [
                     "role": "system",
-                    "content": "你是 AIHackerHouse 的 OpenClaw 风格本地 Agent。你需要帮助用户基于最近截图历史执行任务拆解、总结、调试和计划生成。回答中文，具体、可执行、简洁。"
+                    "content": "你是 AIHackerHouse 的 OpenClaw 风格本地 Agent。你需要帮助用户基于最近截图历史执行任务拆解、总结、调试和计划生成。回答中文，具体、可执行、简洁。\n\n\(AgentCaptureTools.shared.toolInstructions)"
                 ],
                 [
                     "role": "user",
-                    "content": "最近截图上下文：\n\(recentCaptureContext())\n\n用户任务：\n\(prompt)"
+                    "content": "最近截图上下文：\n\(AgentCaptureTools.shared.context())\n\n用户任务：\n\(prompt)"
                 ]
             ],
             "temperature": 0.35
         ]
     }
 
-    private func recentCaptureContext() -> String {
-        let items = (try? CaptureHistoryService.shared.loadItems()) ?? []
-        let recent = items.prefix(6)
-        guard !recent.isEmpty else { return "No local capture history yet." }
-        return recent.enumerated().map { index, item in
-            """
-            [\(index + 1)] \(item.analysis.title)
-            Summary: \(item.analysis.summary)
-            Tags: \(item.analysis.tags.joined(separator: ", "))
-            Actions: \(item.analysis.actions.joined(separator: "; "))
-            """
-        }.joined(separator: "\n---\n")
+    private func processAgentResponse(_ response: String) throws -> String {
+        let toolResults = try AgentCaptureTools.shared.executeToolBlocks(in: response)
+        guard !toolResults.isEmpty else { return response }
+        let visibleResponse = response
+            .replacingOccurrences(of: #"\n?```aihackerhouse-tools[\s\S]*?```\n?"#, with: "\n", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let resultText = toolResults.map { result in
+            let status = result.success ? "OK" : "FAILED"
+            return "[\(status)] \(result.tool): \(result.message)"
+        }.joined(separator: "\n\n")
+        return """
+        \(visibleResponse.isEmpty ? "已执行截图历史工具。" : visibleResponse)
+
+        TOOL RESULTS
+        \(resultText)
+        """
     }
 
     private func endpointURL(from baseURL: String) throws -> URL {

@@ -24,6 +24,7 @@ AIHackerHouse/
     PetModels.swift
   Services/
     Agent/
+      AgentCaptureTools.swift
       OpenClawAgentService.swift
     AI/
       QwenVisionService.swift
@@ -73,15 +74,25 @@ The Agent tab is backed by `OpenClawAgentService`.
 2. `OpenClawAgentService` first invokes the local OpenClaw runtime through the `openclaw agent --message ...` CLI boundary.
 3. The prompt includes recent local capture history as context.
 4. If the OpenClaw CLI/runtime is unavailable, the service falls back to DashScope's OpenAI-compatible chat completions endpoint with `qwen3.6-plus`.
-5. The service keeps all conversation state in memory for the local prototype.
+5. The agent can request app-local screenshot operations by emitting an `aihackerhouse-tools` JSON block.
+6. `AgentCaptureTools` executes supported tools against `CaptureHistoryService` and returns tool results to the conversation.
+7. The service keeps all conversation state in memory for the local prototype.
 
 This project does not vendor OpenClaw source code. OpenClaw is treated as an external local runtime/daemon installed by the user, while the Swift app owns the macOS UI, screenshot history, and fallback Qwen integration.
+
+Supported app-local Agent tools:
+
+- `list_captures`: read recent screenshot analyses.
+- `search_captures`: search title, summary, tags, actions, and user remark.
+- `update_capture_analysis`: update title, summary, tags, and actions for one screenshot.
+- `delete_capture`: delete one history item and its compressed local image.
 
 ## Security Rules
 
 - `.aihackerhouse.local.json` is ignored by Git.
 - API keys are never printed.
 - Agent requests use the same local ignored config file for Qwen fallback credentials.
+- Agent tools can mutate local history only through `CaptureHistoryService`; they do not receive raw API keys.
 - Request logging must redact authorization headers and image payloads.
 - Screenshots are saved only after compression.
 - The UI must make local-only storage visible to the user.
