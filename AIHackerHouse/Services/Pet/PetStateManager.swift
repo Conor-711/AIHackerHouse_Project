@@ -8,10 +8,36 @@ final class PetStateManager: ObservableObject {
     @Published var mood: PetMood = .idle
     @Published var bubbleText: String = "准备捕捉灵感"
     @Published var displayMode: PetDisplayMode = .silent
+    @Published private(set) var level: Int
+    @Published private(set) var experience: Int
+    @Published private(set) var friendRanks: [PetFriendRank]
 
     private var transitionGeneration = 0
+    private let experiencePerCapture = 25
+    private let userDefaults = UserDefaults.standard
+    private let levelKey = "aihackerhouse.pet.level"
+    private let experienceKey = "aihackerhouse.pet.experience"
 
-    private init() {}
+    var experienceToNextLevel: Int {
+        100 + level * 25
+    }
+
+    var experienceProgress: Double {
+        guard experienceToNextLevel > 0 else { return 0 }
+        return min(1, Double(experience) / Double(experienceToNextLevel))
+    }
+
+    private init() {
+        let savedLevel = userDefaults.integer(forKey: levelKey)
+        level = savedLevel
+        experience = userDefaults.integer(forKey: experienceKey)
+        friendRanks = [
+            PetFriendRank(id: "mika", name: "MIKA", level: 9, spriteName: "clawd-happy"),
+            PetFriendRank(id: "nova", name: "NOVA", level: 6, spriteName: "clawd-idle-follow"),
+            PetFriendRank(id: "byte", name: "BYTE", level: 3, spriteName: "clawd-idle-yawn"),
+            PetFriendRank(id: "you", name: "YOU", level: savedLevel, spriteName: "clawd-idle-follow")
+        ].sorted { $0.level > $1.level }
+    }
 
     func update(for status: CapturePipelineStatus) {
         switch status {
@@ -52,5 +78,26 @@ final class PetStateManager: ObservableObject {
             guard generation == transitionGeneration else { return }
             displayMode = targetMode
         }
+    }
+
+    func awardCaptureExperience() {
+        experience += experiencePerCapture
+        while experience >= experienceToNextLevel {
+            experience -= experienceToNextLevel
+            level += 1
+        }
+        persistProgress()
+        refreshSelfRank()
+    }
+
+    private func persistProgress() {
+        userDefaults.set(level, forKey: levelKey)
+        userDefaults.set(experience, forKey: experienceKey)
+    }
+
+    private func refreshSelfRank() {
+        friendRanks.removeAll { $0.id == "you" }
+        friendRanks.append(PetFriendRank(id: "you", name: "YOU", level: level, spriteName: "clawd-idle-follow"))
+        friendRanks.sort { $0.level > $1.level }
     }
 }

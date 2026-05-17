@@ -50,3 +50,10 @@ enum PetMood: String, CaseIterable, Identifiable {
         }
     }
 }
+
+struct PetFriendRank: Identifiable, Equatable {
+    var id: String
+    var name: String
+    var level: Int
+    var spriteName: String
+}

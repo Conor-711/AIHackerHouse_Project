@@ -7,12 +7,13 @@
 
 import AppKit
 import SwiftUI
+import WebKit
 
 struct ContentView: View {
     private enum AppTab: String, CaseIterable, Identifiable {
         case home = "HOME"
         case agent = "AGENT"
-        case profile = "PROFILE"
+        case pet = "PET"
 
         var id: String { rawValue }
 
@@ -22,8 +23,8 @@ struct ContentView: View {
                 return "viewfinder"
             case .agent:
                 return "bubble.left.and.bubble.right"
-            case .profile:
-                return "person.crop.square"
+            case .pet:
+                return "pawprint.fill"
             }
         }
     }
@@ -80,44 +81,6 @@ struct ContentView: View {
                 }
             }
 
-            rawCard(spacing: 10) {
-                Text("STATUS")
-                    .font(.caption.weight(.black))
-                Text(appState.pipeline.status.displayText)
-                    .font(.caption.weight(.bold))
-                    .lineLimit(5)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            rawCard(spacing: 10) {
-                Text("TRIGGERS")
-                    .font(.caption.weight(.black))
-                Label("三指双击触控板", systemImage: "hand.tap")
-                    .font(.caption)
-                Label("双击 Option", systemImage: "option")
-                    .font(.caption)
-                if appState.pipeline.status == .waitingForRemark {
-                    Button("CANCEL CAPTURE") {
-                        appState.pipeline.cancelPendingRemark()
-                        remark = ""
-                    }
-                    .buttonStyle(RawButtonStyle())
-                }
-            }
-
-            rawCard(spacing: 10) {
-                Text("CONFIG")
-                    .font(.caption.weight(.black))
-                Text(appState.configStatusText)
-                    .font(.caption)
-                    .lineLimit(5)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("RECHECK CONFIG") {
-                    appState.refreshConfigStatus()
-                }
-                .buttonStyle(RawButtonStyle())
-            }
-
             Spacer()
         }
         .padding(26)
@@ -158,8 +121,8 @@ struct ContentView: View {
                     homePage
                 case .agent:
                     agentPage
-                case .profile:
-                    profilePage
+                case .pet:
+                    petPage
                 }
             }
             .padding(30)
@@ -192,9 +155,9 @@ struct ContentView: View {
         case .home:
             return "三指双击或双击 Option，把屏幕证据变成结构化笔记。"
         case .agent:
-            return "和 Agent 聊天、发布任务，后续会连接截图上下文与执行器。"
-        case .profile:
-            return "本地数据、偏好和捕捉习惯的个人控制面板。"
+            return "和 Agent 聊天、发布任务，并让 OpenClaw 操作截图上下文。"
+        case .pet:
+            return "查看桌宠形象、成长等级和好友宠物排行榜。"
         }
     }
 
@@ -212,8 +175,8 @@ struct ContentView: View {
 
     private var agentPage: some View {
         HStack(alignment: .top, spacing: 22) {
-            rawCard(spacing: 18) {
-                HStack {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AGENT DISPATCH")
                             .font(.title3.weight(.black))
@@ -231,34 +194,45 @@ struct ContentView: View {
                     }
                     .buttonStyle(RawButtonStyle())
                 }
+                .padding(.bottom, 6)
 
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(appState.agent.messages) { message in
-                        agentBubble(message.content, isUser: message.role == .user)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(appState.agent.messages) { message in
+                            agentBubble(message.content, isUser: message.role == .user)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
                 }
+                .frame(minHeight: 320, maxHeight: 420)
+                .background(Color.white)
+                .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
 
-                Spacer(minLength: 20)
-
-                HStack {
+                HStack(spacing: 10) {
                     TextField("TYPE TASK FOR AGENT", text: $agentPrompt)
                         .textFieldStyle(.plain)
                         .disabled(appState.agent.isSending)
                         .onSubmit {
                             sendAgentPrompt()
                         }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 11)
+                        .background(Color.white)
+                        .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
                     Button(appState.agent.isSending ? "RUNNING" : "RUN") {
                         sendAgentPrompt()
                     }
                     .buttonStyle(RawButtonStyle(isPrimary: true))
                     .disabled(appState.agent.isSending || agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .padding(14)
-                .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
             }
-            .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(Color.white)
+            .overlay(Rectangle().stroke(boardInk, lineWidth: 3))
 
-            rawCard(spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text("PRESET PROMPTS")
                     .font(.title3.weight(.black))
                 ForEach(["总结最近截图", "生成任务清单", "解释当前错误", "提炼产品需求", "输出开发计划"], id: \.self) { prompt in
@@ -269,8 +243,12 @@ struct ContentView: View {
                     .buttonStyle(RawButtonStyle())
                     .disabled(appState.agent.isSending)
                 }
+                Spacer(minLength: 0)
             }
-            .frame(width: 270)
+            .padding(18)
+            .frame(width: 270, alignment: .topLeading)
+            .background(Color.white)
+            .overlay(Rectangle().stroke(boardInk, lineWidth: 3))
         }
     }
 
@@ -280,40 +258,91 @@ struct ContentView: View {
         agentPrompt = ""
         Task {
             await appState.agent.send(prompt)
+            if let response = appState.agent.messages.last(where: { $0.role == .assistant })?.content {
+                PetWindowController.shared.dragTextWindowFromEdge(text: response)
+            }
             appState.pipeline.reloadHistory()
         }
     }
 
-    private var profilePage: some View {
+    private var petPage: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .top, spacing: 20) {
-                rawCard(spacing: 10) {
-                    Text("USER")
+                rawCard(spacing: 14) {
+                    Text("PET AVATAR")
                         .font(.caption.weight(.black))
-                    Text("LOCAL BUILDER")
-                        .font(.system(size: 34, weight: .black, design: .monospaced))
-                    Text("所有配置和截图历史都保存在本机。")
+                    PetSpritePreview(spriteName: PetSpriteMapping.svgName(for: .active, mood: .idle))
+                        .frame(width: 220, height: 220)
+                    Text("活跃状态形象")
                         .foregroundStyle(boardInk.opacity(0.65))
                 }
-                rawCard(spacing: 10) {
-                    Text("CONFIG STATUS")
+                rawCard(spacing: 16) {
+                    Text("PET LEVEL")
                         .font(.caption.weight(.black))
-                    Text(appState.configStatusText)
-                        .font(.headline.weight(.bold))
-                    Button("RECHECK") {
-                        appState.refreshConfigStatus()
-                    }
-                    .buttonStyle(RawButtonStyle())
+                    Text("LV \(appState.petState.level)")
+                        .font(.system(size: 54, weight: .black, design: .monospaced))
+                    petExperienceBar
+                    Text("\(appState.petState.experience) / \(appState.petState.experienceToNextLevel) EXP")
+                        .font(.headline.weight(.black))
+                    Text("每完成一次截屏分析，宠物获得 25 EXP；经验条拉满后自动升级。")
+                        .font(.caption)
+                        .foregroundStyle(boardInk.opacity(0.64))
                 }
-                .frame(width: 310)
+                .frame(maxWidth: .infinity)
             }
 
-            HStack(spacing: 14) {
-                profileStat(title: "CAPTURES", value: "\(appState.pipeline.historyItems.count)")
-                profileStat(title: "MODEL", value: "QWEN")
-                profileStat(title: "MODE", value: "LOCAL")
+            rawCard(spacing: 14) {
+                Text("FRIEND RANKING")
+                    .font(.title3.weight(.black))
+                ForEach(Array(appState.petState.friendRanks.enumerated()), id: \.element.id) { index, friend in
+                    petRankRow(index: index, friend: friend)
+                }
             }
         }
+    }
+
+    private var petExperienceBar: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(Color.white)
+                Rectangle()
+                    .fill(boardAccent)
+                    .frame(width: proxy.size.width * appState.petState.experienceProgress)
+                Rectangle()
+                    .stroke(boardInk, lineWidth: 3)
+            }
+        }
+        .frame(height: 26)
+    }
+
+    private func petRankRow(index: Int, friend: PetFriendRank) -> some View {
+        HStack(spacing: 14) {
+            Text("#\(index + 1)")
+                .font(.title3.weight(.black))
+                .frame(width: 52, alignment: .leading)
+            PetSpritePreview(spriteName: friend.spriteName)
+                .frame(width: 58, height: 58)
+                .background(boardPaper)
+                .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(friend.name)
+                    .font(.headline.weight(.black))
+                Text(friend.id == "you" ? "YOUR PET" : "FRIEND PET")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(boardInk.opacity(0.55))
+            }
+            Spacer()
+            Text("LV \(friend.level)")
+                .font(.title2.weight(.black))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(friend.id == "you" ? boardAccent : Color.white)
+                .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
+        }
+        .padding(10)
+        .background(Color.white)
+        .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
     }
 
     private var pendingCapturePreview: some View {
@@ -474,7 +503,7 @@ struct ContentView: View {
         Text(text)
             .font(.callout)
             .padding(12)
-            .frame(maxWidth: 420, alignment: .leading)
+            .frame(maxWidth: 520, alignment: .leading)
             .background(isUser ? boardAccent : Color.white)
             .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
@@ -510,22 +539,62 @@ struct ContentView: View {
     }
 }
 
+private struct PetSpritePreview: NSViewRepresentable {
+    let spriteName: String
+
+    func makeNSView(context: Context) -> WKWebView {
+        let view = WKWebView(frame: .zero)
+        view.setValue(false, forKey: "drawsBackground")
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.clear.cgColor
+        view.layer?.isOpaque = false
+        return view
+    }
+
+    func updateNSView(_ nsView: WKWebView, context: Context) {
+        guard let svg = PetSVGLoader.contents(for: spriteName) else {
+            nsView.loadHTMLString("<html><body style=\"margin:0;background:transparent;\"></body></html>", baseURL: nil)
+            return
+        }
+        nsView.loadHTMLString(html(svg: svg), baseURL: nil)
+    }
+
+    private func html(svg: String) -> String {
+        """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset=\"UTF-8\">
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+                html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+                body { display: flex; align-items: center; justify-content: center; }
+                svg { width: 100%; height: 100%; }
+            </style>
+        </head>
+        <body>\(svg)</body>
+        </html>
+        """
+    }
+}
+
 private struct RawButtonStyle: ButtonStyle {
     var isPrimary = false
 
     func makeBody(configuration: Configuration) -> some View {
-        ZStack(alignment: .topLeading) {
-            Rectangle()
-                .fill(Color(red: 0.08, green: 0.08, blue: 0.08))
-                .offset(x: configuration.isPressed ? 1 : 3, y: configuration.isPressed ? 1 : 3)
-            configuration.label
-                .font(.caption.weight(.black))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .foregroundStyle(isPrimary ? Color(red: 0.91, green: 1.0, blue: 0.24) : Color(red: 0.08, green: 0.08, blue: 0.08))
-                .background(isPrimary ? Color(red: 0.08, green: 0.08, blue: 0.08) : Color.white)
-                .overlay(Rectangle().stroke(Color(red: 0.08, green: 0.08, blue: 0.08), lineWidth: 2))
-        }
+        configuration.label
+            .font(.caption.weight(.black))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .foregroundStyle(isPrimary ? Color(red: 0.91, green: 1.0, blue: 0.24) : Color(red: 0.08, green: 0.08, blue: 0.08))
+            .background(isPrimary ? Color(red: 0.08, green: 0.08, blue: 0.08) : Color.white)
+            .overlay(Rectangle().stroke(Color(red: 0.08, green: 0.08, blue: 0.08), lineWidth: 2))
+            .background(alignment: .topLeading) {
+                Rectangle()
+                    .fill(Color(red: 0.08, green: 0.08, blue: 0.08))
+                    .offset(x: configuration.isPressed ? 1 : 3, y: configuration.isPressed ? 1 : 3)
+            }
+            .fixedSize()
         .offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
     }
 }

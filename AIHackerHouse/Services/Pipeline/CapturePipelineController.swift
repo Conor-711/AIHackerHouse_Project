@@ -45,6 +45,7 @@ final class CapturePipelineController: ObservableObject {
             pendingJPEGData = nil
             pendingScreenshot = nil
             pendingRemarkAnchor = nil
+            PetStateManager.shared.awardCaptureExperience()
             status = .succeeded
             PetStateManager.shared.update(for: status)
         } catch {

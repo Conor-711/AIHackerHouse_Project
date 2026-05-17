@@ -42,6 +42,9 @@ final class AppState: ObservableObject {
                 await self?.pipeline.beginCapture()
             }
         }
+        inputMonitor.onThreeFingerDoubleTap = {
+            PetWindowController.shared.playPatAnimation()
+        }
         inputMonitor.start()
         refreshConfigStatus()
         Task { @MainActor in

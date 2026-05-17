@@ -2,7 +2,7 @@
 
 ## Product Direction
 
-AIHackerHouse is a local-only macOS Swift/SwiftUI prototype for visual knowledge capture. The MVP prioritizes a stable end-to-end path: real three-finger double-tap on the trackpad, full-screen capture of the display containing the pointer, a lightweight user remark, Qwen3.6 VLM analysis, local result persistence, and a medium-complexity desktop pet that reacts to capture and analysis states.
+AIHackerHouse is a local-only macOS Swift/SwiftUI prototype for visual knowledge capture. The MVP prioritizes a stable end-to-end path: real three-finger double-tap on the trackpad, full-screen capture of the display containing the pointer, a lightweight user remark, Qwen3.6 VLM analysis, local result persistence, and a medium-complexity desktop pet that reacts to capture and analysis states while gaining experience from successful analyses.
 
 ## Runtime Constraints
 
@@ -46,6 +46,7 @@ AIHackerHouse/
       CaptureRemarkWindow.swift
       CaptureResultView.swift
     Pet/
+      PetTextDragWindow.swift
       PetWindowController.swift
       PetView.swift
     Settings/
@@ -65,6 +66,17 @@ AIHackerHouse/
 7. The service asks for both natural-language summary and structured JSON fields.
 8. `CaptureHistoryService` persists compressed image and analysis result locally.
 9. `PetStateManager` publishes pet state changes for capture, thinking, success, and error.
+
+## Pet Flow
+
+The Pet tab is backed by `PetStateManager`.
+
+1. `ContentView` renders the active pet avatar from the existing SVG sprite infrastructure.
+2. `PetStateManager` stores local pet level and experience in `UserDefaults`.
+3. Each successful screenshot analysis calls `PetStateManager.awardCaptureExperience()`.
+4. The pet gains 25 EXP per successful analysis.
+5. When current EXP reaches the level threshold, remaining EXP rolls over and the pet level increases.
+6. Friend ranking data is kept local in `PetStateManager.friendRanks` and sorted by level for display.
 
 ## Agent Flow
 

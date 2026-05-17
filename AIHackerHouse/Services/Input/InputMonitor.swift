@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class InputMonitor {
     var onCaptureTrigger: (() -> Void)?
+    var onThreeFingerDoubleTap: (() -> Void)?
 
     private var keyMonitor: Any?
     private var touchObserver: NSObjectProtocol?
@@ -16,7 +17,7 @@ final class InputMonitor {
     func start() {
         stop()
         keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.handleFlagsChanged(event)
             }
         }
@@ -26,7 +27,7 @@ final class InputMonitor {
             queue: .main
         ) { [weak self] notification in
             guard let count = notification.userInfo?["fingerCount"] as? Int else { return }
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.handleTouchCount(count)
             }
         }
@@ -67,6 +68,7 @@ final class InputMonitor {
             guard duration <= tapMaxDuration else { return }
             if let lastThreeFingerTapAt, now.timeIntervalSince(lastThreeFingerTapAt) <= doubleTapThreshold {
                 self.lastThreeFingerTapAt = nil
+                onThreeFingerDoubleTap?()
                 onCaptureTrigger?()
             } else {
                 lastThreeFingerTapAt = now
