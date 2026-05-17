@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
@@ -6,6 +7,8 @@ final class PetWindowController {
     static let shared = PetWindowController()
 
     private var window: NSPanel?
+    private var modeCancellable: AnyCancellable?
+    private var lastActiveOrigin: NSPoint?
 
     private init() {}
 
@@ -25,23 +28,34 @@ final class PetWindowController {
         panel.hasShadow = false
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        panel.contentView = PetHostingView(rootView: PetView(state: PetStateManager.shared))
+        panel.ignoresMouseEvents = false
+        panel.acceptsMouseMovedEvents = true
+        let hosting = PetHostingView(rootView: PetView(state: PetStateManager.shared))
+        hosting.wantsLayer = true
+        hosting.layer?.backgroundColor = NSColor.clear.cgColor
+        hosting.layer?.isOpaque = false
+        panel.contentView = hosting
         panel.orderFront(nil)
         window = panel
-        attachToRightEdgeIfNeeded()
+        observeDisplayMode()
+        applyDisplayMode(PetStateManager.shared.displayMode, animated: false)
     }
 
     func attachToRightEdgeIfNeeded() {
         guard let window, let screen = NSScreen.main else { return }
         let visible = screen.visibleFrame
         let frame = window.frame
-        let x = visible.maxX - frame.width - 24
+        let x = visible.maxX - frame.width * 0.46
         let y = min(max(frame.minY, visible.minY + 24), visible.maxY - frame.height - 24)
-        window.setFrameOrigin(NSPoint(x: x, y: y))
+        animateWindow(to: NSPoint(x: x, y: y), animated: true)
     }
 
     func snapToNearestEdge() {
         guard let window, let screen = window.screen ?? NSScreen.main else { return }
+        guard PetStateManager.shared.displayMode != .silent else {
+            attachToRightEdgeIfNeeded()
+            return
+        }
         let visible = screen.visibleFrame
         let frame = window.frame
         let distances: [(CGFloat, NSPoint)] = [
@@ -55,7 +69,60 @@ final class PetWindowController {
             x: min(max(target.x, visible.minX + 12), visible.maxX - frame.width - 12),
             y: min(max(target.y, visible.minY + 12), visible.maxY - frame.height - 12)
         )
-        window.setFrameOrigin(clamped)
+        lastActiveOrigin = clamped
+        animateWindow(to: clamped, animated: true)
+    }
+
+    private func observeDisplayMode() {
+        modeCancellable = PetStateManager.shared.$displayMode
+            .removeDuplicates()
+            .sink { [weak self] mode in
+                Task { @MainActor in
+                    self?.applyDisplayMode(mode, animated: true)
+                }
+            }
+    }
+
+    private func applyDisplayMode(_ mode: PetDisplayMode, animated: Bool) {
+        guard let window, let screen = window.screen ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        let frame = window.frame
+        let target: NSPoint
+
+        switch mode {
+        case .silent:
+            target = NSPoint(
+                x: visible.maxX - frame.width * 0.46,
+                y: min(max(frame.minY, visible.minY + 24), visible.maxY - frame.height - 24)
+            )
+        case .transitioning:
+            let currentY = min(max(frame.minY, visible.minY + 24), visible.maxY - frame.height - 24)
+            target = NSPoint(x: visible.maxX - frame.width - 18, y: currentY)
+        case .active:
+            let saved = lastActiveOrigin ?? NSPoint(
+                x: visible.maxX - frame.width - 96,
+                y: visible.minY + 96
+            )
+            target = NSPoint(
+                x: min(max(saved.x, visible.minX + 24), visible.maxX - frame.width - 24),
+                y: min(max(saved.y, visible.minY + 24), visible.maxY - frame.height - 24)
+            )
+        }
+
+        animateWindow(to: target, animated: animated)
+    }
+
+    private func animateWindow(to origin: NSPoint, animated: Bool) {
+        guard let window else { return }
+        if animated {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.32
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                window.animator().setFrameOrigin(origin)
+            }
+        } else {
+            window.setFrameOrigin(origin)
+        }
     }
 }
 
@@ -70,6 +137,7 @@ private final class PetHostingView: NSHostingView<PetView> {
 
     override func mouseDragged(with event: NSEvent) {
         guard let window, let dragStartLocation, let dragStartOrigin else { return }
+        guard PetStateManager.shared.displayMode != .silent else { return }
         let current = NSEvent.mouseLocation
         let delta = NSPoint(x: current.x - dragStartLocation.x, y: current.y - dragStartLocation.y)
         window.setFrameOrigin(NSPoint(x: dragStartOrigin.x + delta.x, y: dragStartOrigin.y + delta.y))

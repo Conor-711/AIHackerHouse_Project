@@ -9,6 +9,8 @@ final class PetStateManager: ObservableObject {
     @Published var bubbleText: String = "准备捕捉灵感"
     @Published var displayMode: PetDisplayMode = .silent
 
+    private var transitionGeneration = 0
+
     private init() {}
 
     func update(for status: CapturePipelineStatus) {
@@ -42,9 +44,12 @@ final class PetStateManager: ObservableObject {
 
     func transition(to targetMode: PetDisplayMode) {
         guard displayMode != targetMode else { return }
+        transitionGeneration += 1
+        let generation = transitionGeneration
         displayMode = .transitioning
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(420))
+            guard generation == transitionGeneration else { return }
             displayMode = targetMode
         }
     }

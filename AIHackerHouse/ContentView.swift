@@ -213,22 +213,45 @@ struct ContentView: View {
     private var agentPage: some View {
         HStack(alignment: .top, spacing: 22) {
             rawCard(spacing: 18) {
-                Text("AGENT DISPATCH")
-                    .font(.title3.weight(.black))
-                VStack(alignment: .leading, spacing: 12) {
-                    agentBubble("把最近截图里的信息整理成任务，或让我帮你拆解错误、总结页面、生成计划。", isUser: false)
-                    agentBubble("帮我根据最新截图生成下一步开发任务。", isUser: true)
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("AGENT DISPATCH")
+                            .font(.title3.weight(.black))
+                        Text("\(appState.agent.backend.rawValue) · \(appState.agent.statusText)")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(boardInk.opacity(0.6))
+                    }
+                    Spacer()
+                    if appState.agent.isSending {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                    }
+                    Button("CLEAR") {
+                        appState.agent.clear()
+                    }
+                    .buttonStyle(RawButtonStyle())
                 }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(appState.agent.messages) { message in
+                        agentBubble(message.content, isUser: message.role == .user)
+                    }
+                }
+
                 Spacer(minLength: 20)
+
                 HStack {
                     TextField("TYPE TASK FOR AGENT", text: $agentPrompt)
                         .textFieldStyle(.plain)
-                    Text("RUN")
-                        .font(.caption.weight(.black))
-                        .foregroundStyle(boardAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(boardInk)
+                        .disabled(appState.agent.isSending)
+                        .onSubmit {
+                            sendAgentPrompt()
+                        }
+                    Button(appState.agent.isSending ? "RUNNING" : "RUN") {
+                        sendAgentPrompt()
+                    }
+                    .buttonStyle(RawButtonStyle(isPrimary: true))
+                    .disabled(appState.agent.isSending || agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding(14)
                 .overlay(Rectangle().stroke(boardInk, lineWidth: 2))
@@ -241,11 +264,22 @@ struct ContentView: View {
                 ForEach(["总结最近截图", "生成任务清单", "解释当前错误", "提炼产品需求", "输出开发计划"], id: \.self) { prompt in
                     Button(prompt) {
                         agentPrompt = prompt
+                        sendAgentPrompt()
                     }
                     .buttonStyle(RawButtonStyle())
+                    .disabled(appState.agent.isSending)
                 }
             }
             .frame(width: 270)
+        }
+    }
+
+    private func sendAgentPrompt() {
+        let prompt = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty else { return }
+        agentPrompt = ""
+        Task {
+            await appState.agent.send(prompt)
         }
     }
 

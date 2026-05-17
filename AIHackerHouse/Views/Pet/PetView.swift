@@ -1,31 +1,85 @@
+import AppKit
 import SwiftUI
 
 struct PetView: View {
     @ObservedObject var state: PetStateManager
     @State private var bobbing = false
+    @State private var blink = false
+    @State private var dragStartOrigin: NSPoint?
 
     var body: some View {
-        VStack(spacing: 6) {
-            speechBubble
-            ZStack(alignment: .bottom) {
-                Ellipse()
-                    .fill(.black.opacity(0.18))
-                    .frame(width: 118, height: 18)
-                    .blur(radius: 2)
-                    .offset(y: 8)
-                PixelClawdSprite(mood: state.mood)
-                    .scaleEffect(bobbing ? 1.03 : 0.98)
-                    .offset(y: bobbing ? -4 : 0)
+        VStack(spacing: state.displayMode == .silent ? 0 : 6) {
+            if state.displayMode != .silent {
+                speechBubble
+                    .transition(.scale(scale: 0.82).combined(with: .opacity))
             }
-            .frame(width: 154, height: 116)
+            ZStack(alignment: .bottom) {
+                if state.displayMode != .silent {
+                    Ellipse()
+                        .fill(.black.opacity(0.18))
+                        .frame(width: 118, height: 18)
+                        .blur(radius: 2)
+                        .offset(y: 9)
+                }
+                petImage
+                    .frame(width: imageSize.width, height: imageSize.height)
+                    .scaleEffect(imageScale)
+                    .offset(y: bobbing ? -4 : 2)
+                    .opacity(state.displayMode == .transitioning && blink ? 0.72 : 1)
+            }
+            .frame(width: state.displayMode == .silent ? 118 : 168, height: state.displayMode == .silent ? 118 : 132)
+            .contentShape(Rectangle())
+            .gesture(petDragGesture)
         }
-        .padding(14)
+        .padding(state.displayMode == .silent ? 0 : 12)
+        .background(Color.clear)
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 1.15).repeatForever(autoreverses: true)) {
                 bobbing = true
             }
+            withAnimation(.easeInOut(duration: 0.28).repeatForever(autoreverses: true)) {
+                blink = true
+            }
         }
-        .animation(.spring(response: 0.28, dampingFraction: 0.78), value: state.mood)
+        .animation(.spring(response: 0.34, dampingFraction: 0.78), value: state.mood)
+        .animation(.spring(response: 0.42, dampingFraction: 0.72), value: state.displayMode)
+    }
+
+    private var petDragGesture: some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { value in
+                guard state.displayMode != .silent else { return }
+                guard let window = NSApp.windows.first(where: { $0.contentView is NSHostingView<PetView> }) else { return }
+                if dragStartOrigin == nil {
+                    dragStartOrigin = window.frame.origin
+                }
+                guard let start = dragStartOrigin else { return }
+                let newOrigin = NSPoint(
+                    x: start.x + value.translation.width,
+                    y: start.y - value.translation.height
+                )
+                window.setFrameOrigin(newOrigin)
+            }
+            .onEnded { _ in
+                dragStartOrigin = nil
+                guard state.displayMode != .silent else { return }
+                PetWindowController.shared.snapToNearestEdge()
+            }
+    }
+
+    private var petImage: some View {
+        Group {
+            if let image = PetAssetLoader.image(named: imageName) {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.none)
+                    .aspectRatio(contentMode: .fit)
+            } else {
+                Image(systemName: state.mood.symbolName)
+                    .font(.system(size: 54, weight: .bold))
+                    .foregroundStyle(.blue)
+            }
+        }
     }
 
     private var speechBubble: some View {
@@ -45,142 +99,76 @@ struct PetView: View {
             }
             .shadow(color: .black.opacity(0.16), radius: 10, y: 5)
     }
-}
 
-private struct PixelClawdSprite: View {
-    let mood: PetMood
-
-    private let pixel: CGFloat = 6
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(pattern.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 0) {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, symbol in
-                        Rectangle()
-                            .fill(color(for: symbol))
-                            .frame(width: pixel, height: pixel)
-                    }
-                }
+    private var imageName: String {
+        switch state.displayMode {
+        case .silent:
+            return state.mood == .error ? "clawd-mini-peek" : "clawd-mini-idle"
+        case .transitioning:
+            return state.mood == .idle ? "clawd-mini-enter" : "clawd-wake"
+        case .active:
+            switch state.mood {
+            case .idle:
+                return "clawd-idle-follow"
+            case .capturing:
+                return "clawd-wake"
+            case .waiting:
+                return "clawd-idle-yawn"
+            case .thinking:
+                return "clawd-idle-doze"
+            case .happy:
+                return "clawd-happy"
+            case .error:
+                return "clawd-react-drag"
             }
         }
-        .padding(6)
-        .background(.clear)
-        .drawingGroup()
     }
 
-    private var pattern: [String] {
-        switch mood {
-        case .idle:
-            return [
-                "....oooooo....",
-                "...obbbbbo...",
-                "..obbbbbbbbo..",
-                ".obbeobbeobbo.",
-                ".obbbbbbbbbbo.",
-                ".obbbmmmbbbbo.",
-                "..obbbbbbbbo..",
-                "...obbbbbbo...",
-                "..oobooooboo..",
-                ".obbo....obbo.",
-                ".ooo......ooo."
-            ]
-        case .capturing:
-            return [
-                "....oooooo....",
-                "...opppppo...",
-                "..oppppppppo..",
-                ".oppeoppeoppo.",
-                ".oppppppppppo.",
-                ".opppmmpppppo.",
-                "..oppppppppo..",
-                "...oppppppo...",
-                "..oobooooboo..",
-                ".obbo.oo.obbo.",
-                ".ooo..oo..ooo."
-            ]
-        case .waiting:
-            return [
-                "....oooooo....",
-                "...oyyyyyo...",
-                "..oyyyyyyyyo..",
-                ".oyyeoyyeoyyo.",
-                ".oyyyyyyyyyo.",
-                ".oyyyoooyyyyo.",
-                "..oyyyyyyyyo..",
-                "...oyyyyyyo...",
-                "..oobooooboo..",
-                ".obbo....obbo.",
-                ".ooo......ooo."
-            ]
-        case .thinking:
-            return [
-                "..oo.oooooo...",
-                ".o..obiiiibo..",
-                "....oiiiiiio..",
-                ".oooiieoiieo..",
-                "o...oiiiiiiio.",
-                "....oiimmmio.",
-                "..oooiiiiiio..",
-                "...oiiiiiio...",
-                "..oobooooboo..",
-                ".obbo....obbo.",
-                ".ooo......ooo."
-            ]
-        case .happy:
-            return [
-                "....oooooo....",
-                "...ogggggo...",
-                "..oggggggggo..",
-                ".oggmoggmoggo.",
-                ".oggggggggggo.",
-                ".ogggmmgggggo.",
-                "..oggggggggo..",
-                "...oggggggo...",
-                "..oobooooboo..",
-                ".obbo....obbo.",
-                ".ooo......ooo."
-            ]
-        case .error:
-            return [
-                "....oooooo....",
-                "...orrrrro...",
-                "..orrrrrrrro..",
-                ".orrmorrmorro.",
-                ".orrrrrrrrrro.",
-                ".orrrmmrrrro.",
-                "..orrrrrrrro..",
-                "...orrrrrro...",
-                "..oobooooboo..",
-                ".obbo....obbo.",
-                ".ooo......ooo."
-            ]
+    private var imageSize: CGSize {
+        switch state.displayMode {
+        case .silent:
+            return CGSize(width: 118, height: 118)
+        case .transitioning:
+            return CGSize(width: 142, height: 142)
+        case .active:
+            return CGSize(width: 164, height: 164)
         }
     }
 
-    private func color(for symbol: Character) -> Color {
-        switch symbol {
-        case "o":
-            return Color(red: 0.18, green: 0.13, blue: 0.12)
-        case "b":
-            return Color(red: 0.78, green: 0.60, blue: 0.42)
-        case "p":
-            return Color(red: 0.63, green: 0.48, blue: 0.90)
-        case "y":
-            return Color(red: 0.96, green: 0.70, blue: 0.28)
-        case "i":
-            return Color(red: 0.45, green: 0.55, blue: 0.95)
-        case "g":
-            return Color(red: 0.42, green: 0.78, blue: 0.48)
-        case "r":
-            return Color(red: 0.88, green: 0.34, blue: 0.30)
-        case "e":
-            return Color(red: 0.08, green: 0.07, blue: 0.06)
-        case "m":
-            return Color(red: 1.0, green: 0.86, blue: 0.72)
-        default:
-            return .clear
+    private var imageScale: CGFloat {
+        switch state.displayMode {
+        case .silent:
+            return 0.82
+        case .transitioning:
+            return 0.92
+        case .active:
+            return 1
         }
+    }
+}
+
+private enum PetAssetLoader {
+    static func image(named name: String) -> NSImage? {
+        if let image = NSImage(named: name) {
+            return image
+        }
+        for url in candidateURLs(for: name) {
+            if let image = NSImage(contentsOf: url) {
+                return image
+            }
+        }
+        return nil
+    }
+
+    private static func candidateURLs(for name: String) -> [URL] {
+        var urls: [URL] = []
+        if let resourceURL = Bundle.main.resourceURL {
+            urls.append(resourceURL.appendingPathComponent("Assets/Pet/png/\(name).png"))
+            urls.append(resourceURL.appendingPathComponent("Pet/png/\(name).png"))
+        }
+        urls.append(URL(fileURLWithPath: "/Users/windz7z/Desktop/AIHackerHouse/AIHackerHouse/Assets/Pet/png/\(name).png"))
+        urls.append(URL(fileURLWithPath: "/Users/windz7z/Desktop/S/S/Assets/Pet/png/\(name).png"))
+        return urls
     }
 }
 
