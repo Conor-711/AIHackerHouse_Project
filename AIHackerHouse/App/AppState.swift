@@ -1,0 +1,93 @@
+import Combine
+import Foundation
+
+@MainActor
+final class AppState: ObservableObject {
+    @Published var pipeline = CapturePipelineController()
+    @Published var petState = PetStateManager.shared
+    @Published var configStatusText = "Checking local config"
+
+    private let inputMonitor = InputMonitor()
+    private var cancellables = Set<AnyCancellable>()
+    private var hasStarted = false
+    private var hasShownPet = false
+
+    init() {
+        pipeline.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+        pipeline.$status
+            .sink { [weak self] status in
+                Task { @MainActor in
+                    self?.handlePipelineStatus(status)
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
+        inputMonitor.onCaptureTrigger = { [weak self] in
+            Task { @MainActor in
+                await self?.pipeline.beginCapture()
+            }
+        }
+        inputMonitor.start()
+        refreshConfigStatus()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(800))
+            showPetIfNeeded()
+        }
+    }
+
+    func triggerCapture() {
+        inputMonitor.triggerManually()
+    }
+
+    func enableThreeFingerCapture() {
+        inputMonitor.enableThreeFingerBridge()
+    }
+
+    func showPetIfNeeded() {
+        guard !hasShownPet else { return }
+        hasShownPet = true
+        PetWindowController.shared.show()
+    }
+
+    func refreshConfigStatus() {
+        do {
+            let config = try LocalConfigService.shared.loadConfig()
+            configStatusText = "Ready: \(config.qwenVisionModel)"
+        } catch {
+            configStatusText = error.localizedDescription
+        }
+    }
+
+    private func handlePipelineStatus(_ status: CapturePipelineStatus) {
+        if status == .waitingForRemark {
+            CaptureRemarkWindowController.shared.show(
+                onSubmit: { [weak self] remark in
+                    Task { @MainActor in
+                        CaptureRemarkWindowController.shared.close()
+                        await self?.pipeline.submitRemark(remark)
+                    }
+                },
+                onSkip: { [weak self] in
+                    Task { @MainActor in
+                        CaptureRemarkWindowController.shared.close()
+                        await self?.pipeline.submitRemark("")
+                    }
+                },
+                onCancel: { [weak self] in
+                    Task { @MainActor in
+                        CaptureRemarkWindowController.shared.close()
+                        self?.pipeline.cancelPendingRemark()
+                    }
+                }
+            )
+        }
+    }
+}

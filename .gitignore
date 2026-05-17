@@ -1,0 +1,12 @@
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Local secrets and runtime data
+.aihackerhouse.local.json
+AIHackerHouseData/

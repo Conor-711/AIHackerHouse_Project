@@ -1,0 +1,5 @@
+{
+  "dashScopeAPIKey": "replace-with-your-local-api-key",
+  "dashScopeBaseURL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "qwenVisionModel": "qwen3.6-plus"
+}

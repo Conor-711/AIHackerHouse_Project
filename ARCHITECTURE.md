@@ -1,0 +1,97 @@
+# AIHackerHouse Architecture
+
+## Product Direction
+
+AIHackerHouse is a local-only macOS Swift/SwiftUI prototype for visual knowledge capture. The MVP prioritizes a stable end-to-end path: real three-finger double-tap on the trackpad, full-screen capture of the display containing the pointer, a lightweight user remark, Qwen3.6 VLM analysis, local result persistence, and a medium-complexity desktop pet that reacts to capture and analysis states.
+
+## Runtime Constraints
+
+- The app is not intended for App Store distribution.
+- Private macOS APIs are acceptable for local prototype input detection.
+- Secrets must not be hardcoded, logged, or committed.
+- Local configuration is read from `.aihackerhouse.local.json` at the repository root or app working directory.
+- Runtime data is stored locally as compressed screenshots plus analysis JSON.
+
+## Directory Layout
+
+```text
+AIHackerHouse/
+  App/
+    AppState.swift
+    AppNotifications.swift
+  Models/
+    CaptureModels.swift
+    PetModels.swift
+  Services/
+    AI/
+      QwenVisionService.swift
+    Capture/
+      ScreenCaptureService.swift
+      ImageCompressionService.swift
+    Config/
+      LocalConfigService.swift
+    History/
+      CaptureHistoryService.swift
+    Input/
+      InputMonitor.swift
+    Pipeline/
+      CapturePipelineController.swift
+    Pet/
+      PetStateManager.swift
+  Views/
+    Capture/
+      CaptureRemarkWindow.swift
+      CaptureResultView.swift
+    Pet/
+      PetWindowController.swift
+      PetView.swift
+    Settings/
+      SettingsView.swift
+  Utilities/
+    Logger.swift
+```
+
+## Core Flow
+
+1. `InputMonitor` detects a three-finger double-tap through the local prototype input layer.
+2. `AppState` starts `CapturePipelineController.beginCapture()`.
+3. `ScreenCaptureService` captures the full display containing the pointer.
+4. `CaptureRemarkWindow` asks for an optional short remark.
+5. `ImageCompressionService` creates a compressed JPEG for VLM upload and local history.
+6. `QwenVisionService` sends text plus image data URL to DashScope OpenAI-compatible chat completions using `qwen3.6-plus`.
+7. The service asks for both natural-language summary and structured JSON fields.
+8. `CaptureHistoryService` persists compressed image and analysis result locally.
+9. `PetStateManager` publishes pet state changes for capture, thinking, success, and error.
+
+## Security Rules
+
+- `.aihackerhouse.local.json` is ignored by Git.
+- API keys are never printed.
+- Request logging must redact authorization headers and image payloads.
+- Screenshots are saved only after compression.
+- The UI must make local-only storage visible to the user.
+
+## macOS Permissions
+
+- Screen Recording permission is required for screenshot capture.
+- Accessibility/Input Monitoring may be required depending on the input detection implementation.
+- App Sandbox is disabled for the local prototype target to allow local file config and private API experimentation.
+
+## MVP Scope
+
+### Included
+
+- Real three-finger double-tap path using private API where needed.
+- Fallback keyboard trigger for debugging.
+- Mouse-screen full screenshot.
+- Lightweight remark window.
+- Qwen3.6 VLM natural-language and structured output.
+- Local compressed screenshot and result history.
+- Medium desktop pet: always-on-top window, draggable, edge attach behavior, and state feedback.
+
+### Deferred
+
+- App Store-safe gesture alternative as the primary path.
+- Full Agent tool runtime.
+- Complex SVG pet animation and precise alpha hit-mask mouse passthrough.
+- Cloud sync or multi-device history.
