@@ -26,7 +26,7 @@ final class CaptureRemarkWindowController {
         let size = NSSize(width: 520, height: 150)
         let panel = KeyCaptureRemarkPanel(
             contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -44,7 +44,6 @@ final class CaptureRemarkWindowController {
         panel.setFrameOrigin(frameOrigin(near: anchor, windowSize: size))
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
-        NSApp.activate(ignoringOtherApps: true)
         window = panel
         outsideClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak self, weak panel] event in
             guard let panel else { return event }

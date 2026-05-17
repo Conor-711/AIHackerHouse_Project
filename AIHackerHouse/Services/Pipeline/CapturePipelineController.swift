@@ -40,12 +40,15 @@ final class CapturePipelineController: ObservableObject {
             let config = try LocalConfigService.shared.loadConfig()
             let analysis = try await QwenVisionService.shared.analyze(jpegData: jpegData, userRemark: remark, config: config)
             latestAnalysis = analysis
-            _ = try CaptureHistoryService.shared.save(jpegData: jpegData, analysis: analysis)
+            let previousItems = try CaptureHistoryService.shared.loadItems()
+            let savedItem = try CaptureHistoryService.shared.save(jpegData: jpegData, analysis: analysis)
             reloadHistory()
             pendingJPEGData = nil
             pendingScreenshot = nil
             pendingRemarkAnchor = nil
             PetStateManager.shared.awardCaptureExperience()
+            let associationNote = CaptureAssociationService.shared.note(for: savedItem, previousItems: previousItems)
+            PetWindowController.shared.dragTextWindowFromEdge(text: associationNote)
             status = .succeeded
             PetStateManager.shared.update(for: status)
         } catch {
